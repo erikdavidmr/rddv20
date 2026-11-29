@@ -85,7 +85,7 @@
                             </div>
                             <div class="d-flex flex-wrap gap-2">
                                 <t t-foreach="this.state.selectedProduct.siblings" t-as="sib" t-key="sib.id">
-                                    <button type="button"
+                                    <button type="button" t-att-disabled="this.state.isAdding"
                                             class="pill-btn d-flex align-items-center gap-1"
                                             t-on-click="() => this.onSelectSibling(sib)">
                                         <span t-out="sib.is_weight ? '⚖️' : '📦'"/>
@@ -111,6 +111,7 @@
                                            step="any"
                                            t-ref="this.moneyInputRef"
                                            class="form-control calc-input"
+                                           t-att-disabled="this.state.isAdding"
                                            placeholder="Ej. 50"
                                            t-att-value="this.state.inputMoney"
                                            t-on-input="(ev) => this.onMoneyInput(ev)"/>
@@ -147,6 +148,7 @@
                                            step="any"
                                            t-ref="this.qtyInputRef"
                                            class="form-control calc-input"
+                                           t-att-disabled="this.state.isAdding"
                                            t-att-placeholder="this.state.selectedProduct.is_weight ? '0.250' : '1'"
                                            t-att-value="this.state.inputQty"
                                            t-on-input="(ev) => this.onQtyInput(ev)"/>
@@ -155,12 +157,14 @@
 
                                 <!-- Botones Rápidos de Gramos para Granel -->
                                 <div t-if="this.state.selectedProduct.is_weight" class="d-flex gap-1 mb-2">
-                                    <button type="button" class="btn quick-weight-btn flex-fill" t-on-click="() => this.setQuickWeight(100)">100g</button>
-                                    <button type="button" class="btn quick-weight-btn flex-fill" t-on-click="() => this.setQuickWeight(250)">250g</button>
-                                    <button type="button" class="btn quick-weight-btn flex-fill" t-on-click="() => this.setQuickWeight(500)">500g</button>
-                                    <button type="button" class="btn quick-weight-btn flex-fill" t-on-click="() => this.setQuickWeight(1000)">1 Kg</button>
+                                    <button type="button" t-att-disabled="this.state.isAdding" class="btn quick-weight-btn flex-fill" t-on-click="() => this.setQuickWeight(100)">100g</button>
+                                    <button type="button" t-att-disabled="this.state.isAdding" class="btn quick-weight-btn flex-fill" t-on-click="() => this.setQuickWeight(250)">250g</button>
+                                    <button type="button" t-att-disabled="this.state.isAdding" class="btn quick-weight-btn flex-fill" t-on-click="() => this.setQuickWeight(500)">500g</button>
+                                    <button type="button" t-att-disabled="this.state.isAdding" class="btn quick-weight-btn flex-fill" t-on-click="() => this.setQuickWeight(1000)">1 Kg</button>
                                 </div>
 
+                                <div t-if="this.state.isCalculating" class="small text-muted" role="status">Calculando precio…</div>
+                                <div t-if="this.state.calculationError" class="text-danger small" role="alert" t-out="this.state.calculationError"/>
                                 <div class="calc-result-text mt-auto text-end">
                                     <span class="text-muted me-1">Total a cobrar:</span>
                                     <strong class="fs-4 text-success" t-out="this.formatCurrency(this.state.calculatedMoney)"/>
@@ -193,7 +197,7 @@
                             <i class="fa fa-refresh me-1"/> Buscar Otro
                         </button>
                         <button class="btn btn-success btn-lg fw-bold d-flex align-items-center gap-2"
-                                t-att-disabled="this.state.calculatedQty &lt;= 0"
+                                t-att-disabled="this.state.calculatedQty &lt;= 0 || this.state.isCalculating || this.state.isAdding || this.state.calculationError"
                                 t-on-click="() => this.addToOrder()">
                             <i class="fa fa-cart-plus fs-5"/>
                             <span>Agregar al Ticket:</span>

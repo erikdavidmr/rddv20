@@ -1,0 +1,7 @@
+# F4 regression checks
+
+`node --test pos_price_checker_calculator/tests/popup_regression.cjs` runs the popup methods in a Node VM with the OWL/services boundary stubbed. It covers pending/error states, out-of-order responses, budget/weight RPC parameters, tariff/fiscal changes, insertion, duplicate submission, cancellation during product loading and sibling failures. It does not replace the browser check.
+
+`python3 /tmp/f4_regression.py` runs `pilot_regression.py` inside the configured Odoo container, against the four PILOT-GOMLN/PALCOR PAQ/GNL products in company 6 of `rddv20v1_20`. Five lists: 69,70,73,74,95. It tests 190 quantity cases, 40 quick weights, 240 budgets against an exhaustive oracle (13,240 candidate quantities), invalid inputs, and a fiscal-position fixture. The oracle rounds the ORM unit price using Product Price precision, as the POS does, then calls `taxes.compute_all`. All data changes in the fiscal fixture roll back; other tests use read-only transactions.
+
+For predeployment testing, set `F4_ADDONS` to a directory containing the candidate `pos_price_checker_calculator` addon. The script prepends that path to Odoo's addon namespace without changing the running web workers. These integration checks depend on the named pilots and belong only on the test instance.

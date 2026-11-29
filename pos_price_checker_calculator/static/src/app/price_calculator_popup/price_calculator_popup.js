@@ -1,4 +1,4 @@
-import { Component, proxy, onMounted, useProps, signal, t } from "@odoo/owl";
+import { Component, proxy, onMounted, onWillUnmount, useProps, signal, t } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 import { useService } from "@web/core/utils/hooks";
@@ -31,9 +31,19 @@ export class PriceCalculatorPopup extends Component {
             calculatedQty: 0,
             piecesFit: 0,
             leftoverMoney: 0,
+            isCalculating: false,
+            isAdding: false,
+            calculationError: "",
         });
 
         this.searchTimeout = null;
+        this.quoteVersion = 0;
+        this.disposed = false;
+        onWillUnmount(() => {
+            this.disposed = true;
+            this.quoteVersion++;
+            clearTimeout(this.searchTimeout);
+        });
 
         useHotkey("escape", () => this.cancel());
         useHotkey("enter", () => this.onEnterPress());
@@ -49,6 +59,8 @@ export class PriceCalculatorPopup extends Component {
     }
 
     cancel() {
+        this.disposed = true;
+        this.quoteVersion = (this.quoteVersion || 0) + 1;
         this.props.close();
     }
 
@@ -92,6 +104,7 @@ export class PriceCalculatorPopup extends Component {
                 [query, pricelistId, false, 12]
             );
 
+            if (this.disposed || this.state.isAdding || query !== this.state.searchQuery.trim()) return;
             this.state.searchResults = results || [];
 
             if (autoSelectFirst && this.state.searchResults.length > 0) {
@@ -107,24 +120,12 @@ export class PriceCalculatorPopup extends Component {
     }
 
     selectProduct(product) {
+        if (this.state.isAdding) return;
         this.state.selectedProduct = product;
         this.state.searchResults = [];
 
-        if (product.is_weight) {
-            // Producto a granel: default 1 kg
-            this.state.inputQty = "1.000";
-            this.state.calculatedQty = 1.0;
-            this.state.calculatedMoney = product.price_incl;
-            this.state.inputMoney = product.price_incl.toFixed(2);
-        } else {
-            // Empaque / Unidad: default 1 pieza
-            this.state.inputQty = "1";
-            this.state.calculatedQty = 1;
-            this.state.calculatedMoney = product.price_incl;
-            this.state.inputMoney = product.price_incl.toFixed(2);
-            this.state.piecesFit = 1;
-            this.state.leftoverMoney = 0;
-        }
+        this.state.inputQty = product.is_weight ? "1.000" : "1";
+        this._calculate("quantity", 1);
 
         // Auto enfocar el campo de dinero para cálculo rápido
         setTimeout(() => {
@@ -137,6 +138,12 @@ export class PriceCalculatorPopup extends Component {
     }
 
     async onSelectSibling(sibling) {
+        if (this.state.isAdding) return;
+        const version = this.quoteVersion = (this.quoteVersion || 0) + 1;
+        this.state.isCalculating = true;
+        this.state.calculatedQty = 0;
+        this.state.calculatedMoney = 0;
+        this.state.calculationError = "";
         try {
             const order = this.pos.getOrder();
             const pricelistId = order?.pricelist_id?.id || false;
@@ -145,15 +152,27 @@ export class PriceCalculatorPopup extends Component {
                 "get_price_calculator_product_by_id",
                 [sibling.id, pricelistId]
             );
-            if (fullSibling) {
+            if (fullSibling && !this.disposed && version === this.quoteVersion) {
                 this.selectProduct(fullSibling);
             }
         } catch (err) {
-            console.error("Error loading sibling product:", err);
+            if (!this.disposed && version === this.quoteVersion) {
+                this.state.calculationError = _t("No se pudo cargar la presentación. Vuelve a intentar.");
+                this.notification.add(this.state.calculationError, { type: "danger" });
+            }
+        } finally {
+            if (!this.disposed && version === this.quoteVersion) {
+                this.state.isCalculating = false;
+            }
         }
     }
 
     clearSelectedProduct() {
+        if (this.state.isAdding) return;
+        this.quoteVersion = (this.quoteVersion || 0) + 1;
+        this.lastCalculation = null;
+        this.state.isCalculating = false;
+        this.state.calculationError = "";
         this.state.selectedProduct = null;
         this.state.searchQuery = "";
         this.state.searchResults = [];
@@ -172,66 +191,70 @@ export class PriceCalculatorPopup extends Component {
         }, 100);
     }
 
+    async _calculate(mode, value) {
+        const product = this.state.selectedProduct;
+        if (!product || this.disposed) return false;
+        const version = this.quoteVersion = (this.quoteVersion || 0) + 1;
+        const order = this.pos.getOrder();
+        const pricelistId = order?.pricelist_id?.id || false;
+        const fiscalPositionId = order?.fiscal_position_id?.id || false;
+        this.lastCalculation = { mode, value };
+        this.state.isCalculating = true;
+        this.state.calculationError = "";
+        this.state.calculatedQty = 0;
+        this.state.calculatedMoney = 0;
+        try {
+            if (!Number.isFinite(value) || value < 0) {
+                throw new Error(_t("Escribe una cantidad o presupuesto válido."));
+            }
+            const result = await this.pos.data.call(
+                "product.product", "calculate_price_calculator",
+                [product.id, pricelistId, mode === "quantity" ? value : null, mode === "budget" ? value : null, fiscalPositionId]
+            );
+            if (this.disposed || version !== this.quoteVersion || this.state.selectedProduct?.id !== product.id) {
+                return false;
+            }
+            if (order !== this.pos.getOrder() || pricelistId !== (order?.pricelist_id?.id || false) ||
+                fiscalPositionId !== (order?.fiscal_position_id?.id || false)) {
+                throw new Error(_t("Cambió la tarifa. Vuelve a calcular antes de agregar."));
+            }
+            this.state.calculatedQty = result.quantity;
+            this.state.calculatedMoney = result.total_included;
+            this.state.inputQty = product.is_weight ? result.quantity.toFixed(3) : String(result.quantity);
+            if (mode === "quantity") {
+                this.state.inputMoney = result.total_included.toFixed(2);
+            }
+            this.state.piecesFit = product.is_weight ? 0 : result.quantity;
+            this.state.leftoverMoney = result.leftover;
+            this.state.selectedProduct.price_incl = result.price_incl;
+            this.state.selectedProduct.price_unit = result.price_unit;
+            return true;
+        } catch (error) {
+            if (!this.disposed && version === this.quoteVersion) {
+                this.state.calculationError = _t("No se pudo calcular. Revisa la conexión y vuelve a intentar.");
+                this.notification.add(this.state.calculationError, { type: "danger" });
+            }
+            return false;
+        } finally {
+            if (!this.disposed && version === this.quoteVersion) {
+                this.state.isCalculating = false;
+            }
+        }
+    }
+
     onMoneyInput(ev) {
-        const money = parseFloat(ev.target.value) || 0;
         this.state.inputMoney = ev.target.value;
-
-        if (!this.state.selectedProduct || this.state.selectedProduct.price_incl <= 0) {
-            return;
-        }
-
-        const unitPrice = this.state.selectedProduct.price_incl;
-
-        if (this.state.selectedProduct.is_weight) {
-            // Peso exacto calculado en Kg (redondeado a 3 decimales / gramos)
-            const kg = Math.round((money / unitPrice) * 1000) / 1000;
-            this.state.calculatedQty = kg;
-            this.state.inputQty = kg > 0 ? kg.toFixed(3) : "";
-            this.state.calculatedMoney = Math.round(kg * unitPrice * 100) / 100;
-        } else {
-            // Empaque / Pieza: calcular cuántas piezas caben
-            const pieces = Math.floor(money / unitPrice);
-            const total = Math.round(pieces * unitPrice * 100) / 100;
-            const leftover = Math.round((money - total) * 100) / 100;
-
-            this.state.piecesFit = pieces;
-            this.state.leftoverMoney = leftover;
-            this.state.calculatedQty = pieces;
-            this.state.inputQty = pieces > 0 ? pieces.toString() : "";
-            this.state.calculatedMoney = total;
-        }
+        return this._calculate("budget", Number(ev.target.value));
     }
 
     onQtyInput(ev) {
-        const qty = parseFloat(ev.target.value) || 0;
         this.state.inputQty = ev.target.value;
-
-        if (!this.state.selectedProduct || this.state.selectedProduct.price_incl <= 0) {
-            return;
-        }
-
-        const unitPrice = this.state.selectedProduct.price_incl;
-        const total = Math.round(qty * unitPrice * 100) / 100;
-
-        this.state.calculatedQty = qty;
-        this.state.calculatedMoney = total;
-        this.state.inputMoney = total > 0 ? total.toFixed(2) : "";
-
-        if (!this.state.selectedProduct.is_weight) {
-            this.state.piecesFit = Math.floor(qty);
-            this.state.leftoverMoney = 0;
-        }
+        return this._calculate("quantity", Number(ev.target.value));
     }
 
     setQuickWeight(grams) {
-        const qtyKg = grams / 1000.0;
-        const unitPrice = this.state.selectedProduct.price_incl;
-        const total = Math.round(qtyKg * unitPrice * 100) / 100;
-
-        this.state.inputQty = qtyKg.toFixed(3);
-        this.state.calculatedQty = qtyKg;
-        this.state.inputMoney = total.toFixed(2);
-        this.state.calculatedMoney = total;
+        this.state.inputQty = (grams / 1000).toFixed(3);
+        return this._calculate("quantity", grams / 1000);
     }
 
     onEnterPress() {
@@ -241,41 +264,51 @@ export class PriceCalculatorPopup extends Component {
     }
 
     async addToOrder() {
-        const prod = this.state.selectedProduct;
-        const qty = this.state.calculatedQty;
-
-        if (!prod || qty <= 0) {
+        if (!this.state.selectedProduct || this.state.calculatedQty <= 0 ||
+            this.state.isCalculating || this.state.isAdding || this.state.calculationError || !this.lastCalculation) {
             return;
         }
-
-        let posProduct = this.pos.models["product.product"].get(prod.id);
-        if (!posProduct) {
-            // Si el producto no estaba precargado en la sesión activa de la caja
-            await this.pos.loadNewProducts([["id", "=", prod.id]], 0, 1);
-            posProduct = this.pos.models["product.product"].get(prod.id);
-        }
-
-        if (posProduct) {
-            await this.pos.addLineToCurrentOrder(
+        this.state.isAdding = true;
+        try {
+            // Requote the original input in the current order/pricelist. This
+            // also prevents submitting a stale price after a tariff switch.
+            const { mode, value } = this.lastCalculation;
+            if (!await this._calculate(mode, value) || this.state.calculatedQty <= 0) return;
+            const version = this.quoteVersion;
+            const prod = this.state.selectedProduct;
+            const priceUnit = prod.price_unit;
+            const qty = this.state.calculatedQty;
+            const order = this.pos.getOrder();
+            const pricelistId = order?.pricelist_id?.id || false;
+            const fiscalPositionId = order?.fiscal_position_id?.id || false;
+            let posProduct = this.pos.models["product.product"].get(prod.id);
+            if (!posProduct) {
+                await this.pos.loadNewProducts([["id", "=", prod.id]], 0, 1);
+                posProduct = this.pos.models["product.product"].get(prod.id);
+            }
+            if (this.disposed || version !== this.quoteVersion) return;
+            if (!posProduct || order !== this.pos.getOrder() || pricelistId !== (order?.pricelist_id?.id || false) ||
+                fiscalPositionId !== (order?.fiscal_position_id?.id || false)) {
+                this.state.calculatedQty = 0;
+                this.state.calculationError = _t("El producto o la tarifa cambió. Vuelve a calcular.");
+                this.notification.add(this.state.calculationError, { type: "warning" });
+                return;
+            }
+            const line = await this.pos.addLineToCurrentOrder(
                 {
-                    product_id: posProduct,
-                    product_tmpl_id: posProduct.product_tmpl_id,
-                    qty: qty,
+                    product_id: posProduct, product_tmpl_id: posProduct.product_tmpl_id,
+                    qty, price_unit: priceUnit, price_type: "original",
                 },
-                {},
-                false // configure = false para que no abra báscula ya que la cantidad viene calculada
+                {}, false
             );
-
-            this.notification.add(
-                _t("Agregado al ticket: %s x %s ($%s)", qty, posProduct.display_name, this.state.calculatedMoney.toFixed(2)),
-                { type: "success" }
-            );
-            this.props.close();
-        } else {
-            this.notification.add(
-                _t("No se pudo cargar el producto en el ticket actual."),
-                { type: "danger" }
-            );
+            if (line) {
+                this.notification.add(_t("Producto agregado al ticket."), { type: "success" });
+                this.props.close();
+            }
+        } catch (error) {
+            this.notification.add(_t("No se pudo agregar el producto al ticket."), { type: "danger" });
+        } finally {
+            this.state.isAdding = false;
         }
     }
 

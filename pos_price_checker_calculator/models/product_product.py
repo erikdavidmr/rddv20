@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models
 import re
+import math
+from odoo.exceptions import UserError
+from odoo.tools import float_round
 
 
 class ProductProduct(models.Model):
@@ -55,6 +58,114 @@ class ProductProduct(models.Model):
         return self._get_price_calculator_info(p, pricelist, currency)
 
     @api.model
+    def calculate_price_calculator(self, product_id, pricelist_id=None, quantity=None, budget=None, fiscal_position_id=None):
+        """Quote a quantity or the greatest affordable quantity, including taxes.
+
+        Weight is sold in grams (0.001 main UoM); packages in whole units.
+        Search each rule interval independently: a volume discount can lower
+        the total at a threshold, so a global binary search is incorrect.
+        """
+        if (quantity is None) == (budget is None):
+            raise UserError(self.env._("Indique cantidad o presupuesto."))
+        value = quantity if quantity is not None else budget
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise UserError(self.env._("La cantidad o presupuesto debe ser un número positivo."))
+        product = self.browse(product_id).exists()
+        if len(product) != 1:
+            raise UserError(self.env._("Producto no disponible."))
+        product.check_access('read')
+        if not product.available_in_pos or not product.sale_ok:
+            raise UserError(self.env._("Producto no disponible en Punto de Venta."))
+        pricelist = self.env['product.pricelist'].browse(pricelist_id).exists()
+        if pricelist_id and len(pricelist) != 1:
+            raise UserError(self.env._("Lista de precios no disponible."))
+        pricelist.check_access('read')
+        currency = pricelist.currency_id or self.env.company.currency_id
+        fiscal_position = self.env['account.fiscal.position'].browse(fiscal_position_id).exists()
+        if fiscal_position_id and len(fiscal_position) != 1:
+            raise UserError(self.env._("Posición fiscal no disponible."))
+        fiscal_position.check_access('read')
+        taxes = fiscal_position.map_tax(product.taxes_id)
+        date = fields.Datetime.now()
+        step = 0.001 if self._is_weight_product(product) else 1.0
+        if budget is not None:
+            budget = math.floor(budget / currency.rounding + 1e-9) * currency.rounding
+            quantity = self._calculator_budget_quantity(product, pricelist, currency, budget, step, date, taxes)
+        else:
+            quantity = round(math.floor(quantity / step + 1e-9) * step, 3)
+        result = self._calculator_quote(product, pricelist, currency, quantity, date, taxes)
+        result['leftover'] = currency.round(max(0, budget - result['total_included'])) if budget is not None else 0
+        return result
+
+    def _calculator_quote(self, product, pricelist, currency, quantity, date, taxes=None):
+        price = pricelist._get_product_price(product, quantity, date=date) if pricelist else product.lst_price
+        # POS setUnitPrice applies Product Price precision before tax totals.
+        price = float_round(price, precision_digits=self.env['decimal.precision'].precision_get('Product Price'))
+        taxes = product.taxes_id if taxes is None else taxes
+        totals = taxes.compute_all(price, currency, quantity, product=product)
+        unit = taxes.compute_all(price, currency, 1, product=product)
+        return {
+            'quantity': quantity,
+            'price_unit': price,
+            'price_incl': unit['total_included'],
+            'total_included': totals['total_included'],
+            'total_excluded': totals['total_excluded'],
+        }
+
+    def _calculator_quantity_breaks(self, product, pricelist, date):
+        # Include thresholds inherited through base pricelists, categories and
+        # global rules, not just direct product rules on the selected list.
+        pending, seen, breaks = list(pricelist), set(), set()
+        while pending:
+            current = pending.pop()
+            if current.id in seen:
+                continue
+            seen.add(current.id)
+            rules = current._get_applicable_rules(product, 0, date, uom=product.uom_id)
+            breaks.update(rule.min_quantity for rule in rules if rule.min_quantity > 0)
+            pending.extend(rule.base_pricelist_id for rule in rules if rule.base == 'pricelist' and rule.base_pricelist_id)
+        return breaks
+
+    def _calculator_budget_quantity(self, product, pricelist, currency, budget, step, date, taxes):
+        if not budget:
+            return 0.0
+        starts = sorted({1} | {max(1, math.ceil(q / step - 1e-9))
+                               for q in self._calculator_quantity_breaks(product, pricelist, date)})
+        cache = {}
+
+        def affordable(ticks):
+            if ticks not in cache:
+                quote = self._calculator_quote(product, pricelist, currency, round(ticks * step, 3), date, taxes)
+                if not math.isfinite(quote['price_unit']) or quote['price_unit'] <= 0:
+                    raise UserError(self.env._("No se puede calcular presupuesto con precio cero o negativo."))
+                cache[ticks] = quote['total_included'] <= budget + 1e-9
+            return cache[ticks]
+
+        best = 0
+        for index, start in enumerate(starts):
+            if not affordable(start):
+                continue
+            low = start
+            if index + 1 < len(starts):
+                high = starts[index + 1] - 1
+            else:
+                high = max(start + 1, start * 2)
+                # Refuse unbounded/free-price searches rather than returning a
+                # silently truncated result or spending unlimited RPC time.
+                while affordable(high):
+                    low, high = high, high * 2
+                    if high > 10**12:
+                        raise UserError(self.env._("El presupuesto supera el límite de la calculadora."))
+            while low < high:
+                middle = (low + high + 1) // 2
+                if affordable(middle):
+                    low = middle
+                else:
+                    high = middle - 1
+            best = max(best, low)
+        return round(best * step, 3)
+
+    @api.model
     def _is_weight_product(self, p):
         uom_name = (p.uom_id.name or '').lower()
         prod_name = (p.name or '').lower()
@@ -69,6 +180,7 @@ class ProductProduct(models.Model):
         if pricelist:
             price_unit = pricelist._get_product_price(p, 1.0)
 
+        price_unit = float_round(price_unit, precision_digits=self.env['decimal.precision'].precision_get('Product Price'))
         taxes = p.taxes_id
         res_unit = taxes.compute_all(price_unit, currency, 1.0, product=p)
         price_incl = res_unit.get('total_included', price_unit)
@@ -81,7 +193,9 @@ class ProductProduct(models.Model):
         if is_weight and price_incl > 0:
             for g, label in [(100, "100g"), (250, "250g"), (500, "500g"), (1000, "1kg")]:
                 qty = g / 1000.0
-                calc = taxes.compute_all(price_unit, currency, qty, product=p)
+                qty_price = pricelist._get_product_price(p, qty) if pricelist else p.lst_price
+                qty_price = float_round(qty_price, precision_digits=self.env['decimal.precision'].precision_get('Product Price'))
+                calc = taxes.compute_all(qty_price, currency, qty, product=p)
                 quick_weights.append({
                     'grams': g,
                     'qty': qty,

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'POS Price Checker & Bulk Calculator',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Point of Sale',
     'summary': 'Buscador y Calculadora de Precios y Granel para Punto de Venta',
     'description': """
