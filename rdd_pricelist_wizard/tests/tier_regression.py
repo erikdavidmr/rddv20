@@ -134,6 +134,14 @@ class TierRegression(unittest.TestCase):
         self.assertNotAlmostEqual(want,10)
         self.assertAlmostEqual(self.p.list_price,want,places=2)
 
+    def test_one_gram_threshold_is_preserved(self):
+        self.p.uom_id=250
+        t=self.tier(qty=.001,price=140.7)
+        self.assertEqual(t.min_quantity,.001)
+        self.assertEqual(self.rules().min_quantity,.001)
+        w=self.mass();w.action_preview()
+        self.assertEqual(w.line_ids.min_quantity,.001)
+
     def test_legacy_wizard_uses_tiers_and_standard_cost(self):
         self.p.puc_multicompany=999
         w=self.env['rdd.pricelist.assign.wizard'].create({'product_tmpl_id':self.p.id,'regular_price':12,'apply_wholesale':True,'wholesale_price':10,'wholesale_min_qty':5,'target_pricelist_ids':[Command.set([69])]})

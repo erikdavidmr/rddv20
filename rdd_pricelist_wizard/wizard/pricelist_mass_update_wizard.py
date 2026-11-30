@@ -102,7 +102,7 @@ class MassPriceUpdateLine(models.TransientModel):
     tier_id = fields.Many2one('rdd.product.price.tier', required=True, ondelete='cascade')
     product_tmpl_id = fields.Many2one('product.template', required=True)
     pricelist_id = fields.Many2one('product.pricelist', required=True)
-    min_quantity = fields.Float(required=True)
+    min_quantity = fields.Float(required=True, digits=(16, 3))
     currency_id = fields.Many2one('res.currency', required=True)
     old_price = fields.Float(digits=False, required=True)
     new_price = fields.Float(digits='Product Price', required=True)

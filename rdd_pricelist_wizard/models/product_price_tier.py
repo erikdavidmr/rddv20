@@ -22,7 +22,7 @@ class ProductPriceTier(models.Model):
     product_tmpl_id = fields.Many2one('product.template', required=True, ondelete='cascade', index=True)
     pricelist_id = fields.Many2one('product.pricelist', required=True, ondelete='restrict', index=True)
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company, index=True)
-    min_quantity = fields.Float(string='Cantidad mínima', default=1, required=True, digits='Product Unit')
+    min_quantity = fields.Float(string='Cantidad mínima', default=1, required=True, digits=(16, 3))
     price = fields.Float(string='Precio unitario', required=True, digits=False)
     currency_id = fields.Many2one(related='pricelist_id.currency_id')
     cost_price = fields.Float(string='Costo estándar / AVCO', compute='_compute_margin', digits='Product Price')
@@ -124,5 +124,8 @@ class ProductPriceTier(models.Model):
 class PricelistItem(models.Model):
     _inherit = 'product.pricelist.item'
 
+    # Price tiers must retain gram thresholds even if the global Product Unit
+    # display precision is configured to two decimals.
+    min_quantity = fields.Float(digits=(16, 3))
     rdd_price_tier_id = fields.Many2one('rdd.product.price.tier', ondelete='cascade', copy=False, index=True)
     _tier_unique = models.Constraint('UNIQUE(rdd_price_tier_id)', 'Un tramo solo puede generar una regla.')
