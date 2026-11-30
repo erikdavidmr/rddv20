@@ -102,14 +102,33 @@ class ProductProduct(models.Model):
         # POS setUnitPrice applies Product Price precision before tax totals.
         price = float_round(price, precision_digits=self.env['decimal.precision'].precision_get('Product Price'))
         taxes = product.taxes_id if taxes is None else taxes
-        totals = taxes.compute_all(price, currency, quantity, product=product)
-        unit = taxes.compute_all(price, currency, 1, product=product)
+        totals = self._calculator_tax_totals(product, price, currency, quantity, taxes)
+        unit = self._calculator_tax_totals(product, price, currency, 1, taxes)
         return {
             'quantity': quantity,
             'price_unit': price,
             'price_incl': unit['total_included'],
             'total_included': totals['total_included'],
             'total_excluded': totals['total_excluded'],
+        }
+
+    def _calculator_tax_totals(self, product, price, currency, quantity, taxes):
+        # Mirror POS accounting: compute then round base/tax lines before
+        # summarizing. compute_all returns rounded raw totals and can differ
+        # by one cent under round_globally (107.75/kg * 0.25 is one example).
+        Tax = self.env['account.tax']
+        company = self.env.company
+        line = Tax._prepare_base_line_for_taxes_computation(
+            None, product_id=product, product_uom_id=product.uom_id,
+            currency_id=currency, tax_ids=taxes, price_unit=price,
+            quantity=quantity, rate=1.0,
+        )
+        Tax._add_tax_details_in_base_lines([line], company)
+        Tax._round_base_lines_tax_details([line], company)
+        totals = Tax._get_tax_totals_summary([line], currency, company)
+        return {
+            'total_excluded': currency.round(totals['base_amount_currency']),
+            'total_included': currency.round(totals['total_amount_currency']),
         }
 
     def _calculator_quantity_breaks(self, product, pricelist, date):
@@ -176,15 +195,11 @@ class ProductProduct(models.Model):
         if not currency:
             currency = self.env.company.currency_id
 
-        price_unit = p.lst_price
-        if pricelist:
-            price_unit = pricelist._get_product_price(p, 1.0)
-
-        price_unit = float_round(price_unit, precision_digits=self.env['decimal.precision'].precision_get('Product Price'))
-        taxes = p.taxes_id
-        res_unit = taxes.compute_all(price_unit, currency, 1.0, product=p)
-        price_incl = res_unit.get('total_included', price_unit)
-        price_excl = res_unit.get('total_excluded', price_unit)
+        date = fields.Datetime.now()
+        quote = self._calculator_quote(p, pricelist, currency, 1.0, date)
+        price_unit = quote['price_unit']
+        price_incl = quote['total_included']
+        price_excl = quote['total_excluded']
 
         is_weight = self._is_weight_product(p)
 
@@ -193,14 +208,12 @@ class ProductProduct(models.Model):
         if is_weight and price_incl > 0:
             for g, label in [(100, "100g"), (250, "250g"), (500, "500g"), (1000, "1kg")]:
                 qty = g / 1000.0
-                qty_price = pricelist._get_product_price(p, qty) if pricelist else p.lst_price
-                qty_price = float_round(qty_price, precision_digits=self.env['decimal.precision'].precision_get('Product Price'))
-                calc = taxes.compute_all(qty_price, currency, qty, product=p)
+                calc = self._calculator_quote(p, pricelist, currency, qty, date)
                 quick_weights.append({
                     'grams': g,
                     'qty': qty,
                     'label': label,
-                    'price': round(calc.get('total_included', price_incl * qty), 2),
+                    'price': calc['total_included'],
                 })
 
         # Búsqueda de presentaciones hermanas (mismo producto en Granel, Paquete, Caja, Pieza, etc.)
@@ -227,17 +240,14 @@ class ProductProduct(models.Model):
                 s_domain.append(('name', 'ilike', w))
             sibling_prods = self.search(s_domain, limit=6)
             for s in sibling_prods:
-                s_unit = s.lst_price
-                if pricelist:
-                    s_unit = pricelist._get_product_price(s, 1.0)
-                s_calc = s.taxes_id.compute_all(s_unit, currency, 1.0, product=s)
+                s_calc = self._calculator_quote(s, pricelist, currency, 1.0, date)
                 siblings.append({
                     'id': s.id,
                     'name': s.name,
                     'display_name': s.display_name,
                     'default_code': s.default_code or '',
                     'uom_name': s.uom_id.name or '',
-                    'price_incl': round(s_calc.get('total_included', s_unit), 2),
+                    'price_incl': s_calc['total_included'],
                     'is_weight': self._is_weight_product(s),
                 })
 

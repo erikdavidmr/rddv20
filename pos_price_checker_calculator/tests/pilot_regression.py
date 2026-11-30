@@ -30,9 +30,22 @@ class PilotCalculatorRegression(unittest.TestCase):
         self.cr.rollback()
         self.cr.close()
 
+    def pos_total(self, env, p, currency, qty, price, taxes=None):
+        # Independent oracle: the accounting pipeline mirrored by POS JS, not
+        # compute_all (the legacy API that caused the one-cent regression).
+        Tax = env['account.tax']
+        line = Tax._prepare_base_line_for_taxes_computation(
+            None, currency_id=currency, product_id=p, product_uom_id=p.uom_id,
+            tax_ids=p.taxes_id if taxes is None else taxes,
+            price_unit=price, quantity=qty, rate=1.0,
+        )
+        Tax._add_tax_details_in_base_lines([line], env.company)
+        Tax._round_base_lines_tax_details([line], env.company)
+        return currency.round(Tax._get_tax_totals_summary([line], currency, env.company)['total_amount_currency'])
+
     def total(self, p, pl, qty):
         price = float_round(pl._get_product_price(p, qty), precision_digits=self.env['decimal.precision'].precision_get('Product Price'))
-        return p.taxes_id.compute_all(price, pl.currency_id, qty, product=p)['total_included']
+        return self.pos_total(self.env, p, pl.currency_id, qty, price)
 
     def quote(self, p, pl, **kw):
         return self.model.calculate_price_calculator(p.id, pl.id, **kw)
@@ -87,13 +100,61 @@ class PilotCalculatorRegression(unittest.TestCase):
             taxes = fp.map_tax(p.taxes_id)
             self.assertNotEqual(set(taxes.ids), set(p.taxes_id.ids))
             def total(q):
-                return taxes.compute_all(float_round(pl._get_product_price(p, q), precision_digits=env['decimal.precision'].precision_get('Product Price')), pl.currency_id, q, product=p)['total_included']
+                return self.pos_total(env, p, pl.currency_id, q, float_round(pl._get_product_price(p, q), precision_digits=env['decimal.precision'].precision_get('Product Price')), taxes)
             quote = env['product.product'].calculate_price_calculator(p.id, pl.id, quantity=.1, fiscal_position_id=fp.id)
             self.assertAlmostEqual(quote['total_included'], total(.1), places=2)
             for budget in [20, 29, 35]:
                 want = max([n for n in range(1, 501) if total(n/1000) <= budget], default=0)/1000
                 quote = env['product.product'].calculate_price_calculator(p.id, pl.id, budget=budget, fiscal_position_id=fp.id)
                 self.assertEqual(quote['quantity'], want)
+            cr.rollback()
+
+    def test_global_rounding_cent_and_budget_boundary(self):
+        with REGISTRY.cursor() as cr:
+            env = api.Environment(cr, SUPERUSER_ID, {'allowed_company_ids': [6], 'tracking_disable': True})
+            env.company.tax_calculation_rounding_method = 'round_globally'
+            original = env['product.product'].search([('default_code', '=', 'PILOT-PALCOR-GNL')])
+            tmpl = env['product.template'].create({
+                'name': 'TEST F4 ROUNDING GRANEL rollback', 'default_code': 'TEST-F4-ROUNDING',
+                'company_id': 6, 'uom_id': original.uom_id.id, 'available_in_pos': True,
+                'to_weight': True, 'list_price': 107.75, 'taxes_id': [(6, 0, original.taxes_id.ids)],
+            })
+            p = tmpl.product_variant_id
+            model = env['product.product']
+            quote = model.calculate_price_calculator(p.id, quantity=.25)
+            self.assertEqual(quote['price_unit'], 107.75)
+            self.assertEqual(quote['total_excluded'], 26.94)
+            self.assertEqual(self.pos_total(env, p, env.company.currency_id, .25, 107.75), 29.10)
+            self.assertEqual(quote['total_included'], 29.10)
+            info = model.get_price_calculator_product_by_id(p.id)
+            self.assertEqual(next(w['price'] for w in info['quick_weights'] if w['grams'] == 250), 29.10)
+            for budget, want in [(29.09, .249), (29.10, .25)]:
+                q = model.calculate_price_calculator(p.id, budget=budget)
+                self.assertEqual(q['quantity'], want)
+                actual = self.pos_total(env, p, env.company.currency_id, want, 107.75)
+                self.assertEqual(q['total_included'], actual)
+                self.assertLessEqual(actual, budget)
+                self.assertGreater(self.pos_total(env, p, env.company.currency_id, round(want+.001, 3), 107.75), budget)
+            cr.rollback()
+
+    def test_tax_rounding_policies_and_fractional_quantities(self):
+        with REGISTRY.cursor() as cr:
+            env = api.Environment(cr, SUPERUSER_ID, {'allowed_company_ids': [6], 'tracking_disable': True})
+            original = env['product.product'].search([('default_code', '=', 'PILOT-PALCOR-GNL')])
+            tmpl = env['product.template'].create({'name': 'TEST F4 ROUNDING POLICIES GRANEL rollback', 'company_id': 6, 'uom_id': original.uom_id.id, 'available_in_pos': True, 'to_weight': True, 'list_price': 107.75, 'taxes_id': [(6, 0, original.taxes_id.ids)]})
+            p = tmpl.product_variant_id
+            pl = env['product.pricelist'].create({'name': 'TEST F4 rounding base rollback', 'currency_id': env.company.currency_id.id})
+            card = env['product.pricelist'].create({'name': 'TEST F4 rounding card rollback', 'currency_id': env.company.currency_id.id})
+            env['product.pricelist.item'].create({'pricelist_id': card.id, 'applied_on': '3_global', 'base': 'pricelist', 'base_pricelist_id': pl.id, 'compute_price': 'discount', 'price_discount': -2})
+            for policy in ['round_globally', 'round_per_line']:
+                env.company.tax_calculation_rounding_method = policy
+                for pricelist in [pl, card]:
+                    for qty in [0, .001, .009, .01, .099, .1, .249, .25, .251, .499, .5, .501, 1, 3]:
+                        with self.subTest(policy=policy, pl=pricelist.id, qty=qty):
+                            price = float_round(pricelist._get_product_price(p, qty), precision_digits=env['decimal.precision'].precision_get('Product Price'))
+                            want = self.pos_total(env, p, pricelist.currency_id, qty, price)
+                            actual = env['product.product'].calculate_price_calculator(p.id, pricelist.id, quantity=qty)
+                            self.assertEqual(actual['total_included'], want)
             cr.rollback()
 
     def test_invalid_inputs(self):
