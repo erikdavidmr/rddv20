@@ -9,7 +9,7 @@
             <!-- Header con botón principal antes de sheet -->
             <xpath expr="//sheet" position="before">
                 <header>
-                    <button name="action_open_pricelist_assign_wizard"
+                    <button name="action_open_pricelist_assign_wizard" groups="product.group_product_manager"
                             string="Asignar a Listas de Precios"
                             type="object"
                             class="btn-primary"
@@ -20,7 +20,7 @@
             <!-- Smart button en la caja de botones -->
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button class="oe_stat_button"
-                        name="action_open_pricelist_assign_wizard"
+                        name="action_open_pricelist_assign_wizard" groups="product.group_product_manager"
                         type="object"
                         icon="fa-list-ol">
                     <field string="En Listas" name="pricelist_rule_count" widget="statinfo"/>
@@ -29,11 +29,37 @@
 
             <!-- Botón de acceso directo junto al precio de venta -->
             <xpath expr="//div[@name='list_price_per_uom_id']" position="after">
-                <button name="action_open_pricelist_assign_wizard"
+                <button name="action_open_pricelist_assign_wizard" groups="product.group_product_manager"
                         type="object"
                         string="Asignar en Listas"
                         icon="fa-pencil"
                         class="btn-link oe_inline p-0 ms-2"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Tramos y Niveles de Precio" name="rdd_price_tiers" groups="product.group_product_manager">
+                    <group>
+                        <field name="rdd_brand_id"/>
+                        <field name="uom_id" readonly="True"/>
+                        <field name="tier_regular_pricelist_id" domain="[('is_special_td', '=', False)]" options="{'no_create': True}"/>
+                    </group>
+                    <div class="alert alert-info" role="status">Capture el precio unitario por pieza o kilogramo, antes de impuestos. Los cambios se guardan automáticamente en las listas de efectivo. Tarjeta hereda su recargo.</div>
+                    <div class="mb-3">
+                        <button name="action_import_price_tiers" string="Cargar reglas existentes" type="object" class="btn-secondary me-2"/>
+                        <button name="action_sync_price_tiers" string="Sincronizar a listas" type="object" class="btn-secondary me-2"/>
+                        <button name="action_open_mass_price_update" string="Actualizar por lote" type="object" class="btn-secondary"/>
+                    </div>
+                    <field name="price_tier_ids" context="{'default_company_id': company_id or allowed_company_ids[0]}">
+                        <list editable="bottom" decoration-danger="margin &lt; 10" decoration-warning="margin &gt;= 10 and margin &lt; 20" decoration-success="margin &gt;= 20">
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="pricelist_id" domain="[('is_special_td', '=', False)]" options="{'no_create': True}"/>
+                            <field name="min_quantity"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="cost_price" optional="show"/>
+                            <field name="price" widget="monetary"/>
+                            <field name="margin" string="Margen (%)"/>
+                        </list>
+                    </field>
+                </page>
             </xpath>
         </field>
     </record>

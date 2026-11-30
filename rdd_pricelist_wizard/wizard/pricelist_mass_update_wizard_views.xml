@@ -1,0 +1,47 @@
+<odoo>
+    <record id="view_mass_price_update_form" model="ir.ui.view">
+        <field name="name">rdd.pricelist.mass.update.wizard.form</field>
+        <field name="model">rdd.pricelist.mass.update.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Actualizar tramos por lote">
+                <group readonly="state == 'done'">
+                    <field name="company_id" groups="base.group_multi_company"/>
+                    <field name="scope"/>
+                    <field name="product_ids" widget="many2many_tags" invisible="scope != 'products'"/>
+                    <field name="categ_id" invisible="scope != 'category'"/>
+                    <field name="brand_id" invisible="scope != 'brand'"/>
+                    <field name="pricelist_ids" widget="many2many_tags" domain="[('is_special_td', '=', False)]" options="{'no_create': True}"/>
+                    <field name="percent"/>
+                    <field name="rounding"/>
+                </group>
+                <field name="state" invisible="True"/>
+                <field name="line_ids" readonly="True" invisible="state == 'draft'">
+                    <list create="false" edit="false" delete="false">
+                        <field name="product_tmpl_id"/>
+                        <field name="pricelist_id"/>
+                        <field name="min_quantity"/>
+                        <field name="currency_id" column_invisible="True"/>
+                        <field name="old_price" widget="monetary"/>
+                        <field name="new_price" widget="monetary"/>
+                    </list>
+                </field>
+                <div class="alert alert-success" role="status" invisible="state != 'done'">Precios actualizados. Las listas de tarjeta conservan su recargo automático.</div>
+                <footer>
+                    <button name="action_preview" type="object" string="Generar vista previa" class="btn-secondary" invisible="state == 'done'"/>
+                    <button name="action_apply" type="object" string="Aplicar precios revisados" class="btn-primary" invisible="state != 'preview'"/>
+                    <button special="cancel" string="Cerrar"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_mass_price_update" model="ir.actions.act_window">
+        <field name="name">Actualizar tramos por lote</field>
+        <field name="res_model">rdd.pricelist.mass.update.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('product.group_product_manager'))]"/>
+        <field name="context">{'default_product_ids': [(6, 0, active_ids)], 'default_scope': 'products'}</field>
+    </record>
+</odoo>

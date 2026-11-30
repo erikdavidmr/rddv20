@@ -29,7 +29,7 @@ class RddPricelistAssignWizard(models.TransientModel):
         readonly=True,
     )
     cost_price = fields.Float(
-        string='Costo Actual (PUC/Costo)',
+        string='Costo estándar / AVCO',
         compute='_compute_product_info',
         digits='Product Price',
         readonly=True,
@@ -151,17 +151,18 @@ class RddPricelistAssignWizard(models.TransientModel):
                 promo_pls = self.env['product.pricelist'].search([
                     ('days_apply_m2m.day', 'in', ['miercoles'])
                 ])
-            res['promo_pricelist_ids'] = [(6, 0, promo_pls.ids)]
+            res['promo_pricelist_ids'] = [(6, 0, promo_pls.filtered(lambda p: not getattr(p, 'is_special_td', False)).ids)]
 
         return res
 
-    @api.depends('product_tmpl_id')
+    @api.depends('product_tmpl_id', 'product_tmpl_id.standard_price')
+    @api.depends_context('company')
     def _compute_product_info(self):
         for rec in self:
             if rec.product_tmpl_id:
                 rec.product_uom_id = rec.product_tmpl_id.uom_id
                 rec.currency_id = rec.product_tmpl_id.currency_id
-                cost = getattr(rec.product_tmpl_id, 'puc_field', 0.0) or getattr(rec.product_tmpl_id, 'puc_multicompany', 0.0) or rec.product_tmpl_id.standard_price or 0.0
+                cost = rec.product_tmpl_id.with_company(rec.product_tmpl_id.company_id or rec.env.company).standard_price
                 rec.cost_price = cost
                 rec.current_sale_price = rec.product_tmpl_id.list_price or 0.0
             else:
@@ -257,110 +258,26 @@ class RddPricelistAssignWizard(models.TransientModel):
         if self.regular_price <= 0:
             raise UserError(_('El precio regular debe ser mayor a 0.'))
 
-        PricelistItem = self.env['product.pricelist.item']
-        updated_count = 0
-        created_count = 0
+        Tier = self.env['rdd.product.price.tier']
+        company = self.product_tmpl_id.company_id or self.env.company
 
-        # 1. Asignar reglas en Listas Base / Destino
-        for pl in self.target_pricelist_ids:
-            existing_reg = PricelistItem.search([
-                ('pricelist_id', '=', pl.id),
-                ('product_tmpl_id', '=', self.product_tmpl_id.id),
-                ('min_quantity', '<=', 1.0),
-                ('date_start', '=', False),
-                ('date_end', '=', False),
-            ], limit=1)
-
-            if existing_reg:
-                existing_reg.write({
-                    'compute_price': 'fixed',
-                    'fixed_price': self.regular_price,
-                    'min_quantity': 1.0,
-                })
-                updated_count += 1
+        def upsert(pricelist, quantity, price):
+            tier = Tier.search([('product_tmpl_id', '=', self.product_tmpl_id.id), ('pricelist_id', '=', pricelist.id), ('min_quantity', '=', quantity)])
+            if tier:
+                tier.write({'price': price})
             else:
-                PricelistItem.create({
-                    'pricelist_id': pl.id,
-                    'product_tmpl_id': self.product_tmpl_id.id,
-                    'applied_on': '1_product',
-                    'compute_price': 'fixed',
-                    'fixed_price': self.regular_price,
-                    'min_quantity': 1.0,
-                })
-                created_count += 1
+                Tier.create({'product_tmpl_id': self.product_tmpl_id.id, 'company_id': company.id, 'pricelist_id': pricelist.id, 'min_quantity': quantity, 'price': price})
 
-            if self.apply_wholesale and self.wholesale_price > 0 and self.wholesale_min_qty > 1.0:
-                existing_wh = PricelistItem.search([
-                    ('pricelist_id', '=', pl.id),
-                    ('product_tmpl_id', '=', self.product_tmpl_id.id),
-                    ('min_quantity', '=', self.wholesale_min_qty),
-                    ('date_start', '=', False),
-                    ('date_end', '=', False),
-                ], limit=1)
-
-                if existing_wh:
-                    existing_wh.write({
-                        'compute_price': 'fixed',
-                        'fixed_price': self.wholesale_price,
-                    })
-                    updated_count += 1
-                else:
-                    PricelistItem.create({
-                        'pricelist_id': pl.id,
-                        'product_tmpl_id': self.product_tmpl_id.id,
-                        'applied_on': '1_product',
-                        'compute_price': 'fixed',
-                        'fixed_price': self.wholesale_price,
-                        'min_quantity': self.wholesale_min_qty,
-                    })
-                    created_count += 1
-
-        # 2. Asignar reglas en Listas de Promoción
-        if self.apply_promo and self.promo_price > 0:
+        for pl in self.target_pricelist_ids:
+            upsert(pl, 1, self.regular_price)
+            if self.apply_wholesale:
+                if self.wholesale_price <= 0 or self.wholesale_min_qty <= 1:
+                    raise UserError(_('Mayoreo requiere precio positivo y cantidad mayor que 1.'))
+                upsert(pl, self.wholesale_min_qty, self.wholesale_price)
+        if self.apply_promo:
+            if self.promo_price <= 0:
+                raise UserError(_('El precio de promoción debe ser positivo.'))
             for pl in self.promo_pricelist_ids:
-                existing_promo = PricelistItem.search([
-                    ('pricelist_id', '=', pl.id),
-                    ('product_tmpl_id', '=', self.product_tmpl_id.id),
-                    ('min_quantity', '<=', 1.0),
-                ], limit=1)
-
-                if existing_promo:
-                    existing_promo.write({
-                        'compute_price': 'fixed',
-                        'fixed_price': self.promo_price,
-                    })
-                    updated_count += 1
-                else:
-                    PricelistItem.create({
-                        'pricelist_id': pl.id,
-                        'product_tmpl_id': self.product_tmpl_id.id,
-                        'applied_on': '1_product',
-                        'compute_price': 'fixed',
-                        'fixed_price': self.promo_price,
-                        'min_quantity': 1.0,
-                    })
-                    created_count += 1
-
-        # 3. Actualizar el precio de lista base del producto
-        self.product_tmpl_id.write({
-            'list_price': self.regular_price,
-        })
-
-        msg = _(
-            "Precios asignados correctamente para %(product)s: %(created)d reglas creadas, %(updated)d reglas actualizadas.",
-            product=self.product_tmpl_id.name,
-            created=created_count,
-            updated=updated_count,
-        )
-
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Precios Guardados'),
-                'message': msg,
-                'type': 'success',
-                'sticky': False,
-                'next': {'type': 'ir.actions.act_window_close'},
-            }
-        }
+                upsert(pl, 1, self.promo_price)
+        self.product_tmpl_id.list_price = self.regular_price
+        return {'type': 'ir.actions.act_window_close'}
