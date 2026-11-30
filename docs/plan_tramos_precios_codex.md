@@ -1,4 +1,7 @@
 # 📋 PLAN DE TRABAJO TÉCNICO PARA CODEX
+
+**Estado: cinco fases ejecutadas.** Versión 20.0.1.2.0, código `ceffd8b`, 20 pruebas aprobadas y pilotos importados sin cambios de precio. [Resultado y límites](VALIDACION_TRAMOS_PRECIOS.md).
+
 ## Matriz Simplificada de Tramos de Precio por Producto y Sincronización Automática con Listas de Precios
 
 **Fecha:** 29 de noviembre de 2026  

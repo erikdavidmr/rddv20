@@ -6,6 +6,10 @@
 **Destinatario:** Codex / Agente de continuidad  
 **Ubicación de trabajo local:** `/home/erik/OdooProyectos/Odoo20e`
 
+### Actualización: matriz de tramos y mantenimiento masivo
+
+Las cinco fases del plan quedaron implementadas y desplegadas en `rdd_pricelist_wizard` 20.0.1.2.0, código `ceffd8b`, publicado en main. La ficha muestra tramos con costos estándar por compañía; CRUD sincroniza solo sus reglas vinculadas. Incluye importación, marca opcional y aumentos por lote con vista previa. Se importaron los 30 tramos de GOMLN/PALCOR conservando reglas, costos y precios; 260 comparaciones sin diferencias, 20 pruebas ORM aprobadas y vista previa verificada en navegador sin aplicar aumentos reales. [Resultado y límites](docs/VALIDACION_TRAMOS_PRECIOS.md).
+
 ---
 
 ## 🎯 1. OBJETIVO DEL PROYECTO Y TAREA INMEDIATA PARA CODEX
