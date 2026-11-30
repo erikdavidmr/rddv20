@@ -135,6 +135,16 @@ class PilotCalculatorRegression(unittest.TestCase):
                 self.assertEqual(q['total_included'], actual)
                 self.assertLessEqual(actual, budget)
                 self.assertGreater(self.pos_total(env, p, env.company.currency_id, round(want+.001, 3), 107.75), budget)
+            # Real post-5% PALCOR tiers: a budget below the 250g total
+            # must use the more expensive lower tier, not a flat 107.75/kg.
+            pl = env['product.pricelist'].create({'name': 'TEST F4 tier jump rollback', 'currency_id': env.company.currency_id.id})
+            for minimum, price in [(0, 143.66), (.25, 107.75), (.5, 97.96)]:
+                env['product.pricelist.item'].create({'pricelist_id': pl.id, 'applied_on': '1_product', 'product_tmpl_id': tmpl.id, 'min_quantity': minimum, 'compute_price': 'fixed', 'fixed_price': price})
+            for budget, want_qty, want_total in [(29.09, .187, 29.01), (29.10, .25, 29.10)]:
+                q = model.calculate_price_calculator(p.id, pl.id, budget=budget)
+                self.assertEqual(q['quantity'], want_qty)
+                self.assertEqual(q['total_included'], want_total)
+                self.assertLessEqual(q['total_included'], budget)
             cr.rollback()
 
     def test_tax_rounding_policies_and_fractional_quantities(self):

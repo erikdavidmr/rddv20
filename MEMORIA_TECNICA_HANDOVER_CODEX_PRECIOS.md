@@ -6,6 +6,11 @@
 **Destinatario:** Codex / Agente de continuidad  
 **Ubicación de trabajo local:** `/home/erik/OdooProyectos/Odoo20e`
 
+### Corrección de redondeo F4 y lote +5% validados
+
+Desplegado `pos_price_checker_calculator` 20.0.1.1.1, código `7fa589f`: cotizaciones, presupuesto y pesos rápidos usan el pipeline contable nativo del POS. El caso PALCOR 250 g a $107.75/kg ahora da $29.10 en F4 y ticket. Siete grupos ORM y once pruebas de interfaz aprobados. Lote +5% aplicado y revisado únicamente en los cuatro pilotos/30 tramos; 20/20 tickets de una línea coincidieron en las cinco tarifas. Presupuesto real: $29.09 → 187 g/$29.01; $29.10 → 250 g/$29.10. Precios completos restaurados; 260 comparaciones, 20 consultas posteriores y cero órdenes de prueba. [Resultado y alcance](docs/VALIDACION_REDONDEO_F4_POS.md). Los informes previos con tres diferencias quedan superados por esta comprobación.
+
+
 ### Actualización: matriz de tramos y mantenimiento masivo
 
 Las cinco fases del plan quedaron implementadas y desplegadas en `rdd_pricelist_wizard` 20.0.1.2.0, código `ceffd8b`, publicado en main. La ficha muestra tramos con costos estándar por compañía; CRUD sincroniza solo sus reglas vinculadas. Incluye importación, marca opcional y aumentos por lote con vista previa. Se importaron los 30 tramos de GOMLN/PALCOR conservando reglas, costos y precios; 260 comparaciones sin diferencias, 20 pruebas ORM aprobadas y vista previa verificada en navegador sin aplicar aumentos reales. [Resultado y límites](docs/VALIDACION_TRAMOS_PRECIOS.md).

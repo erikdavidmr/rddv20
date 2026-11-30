@@ -7,3 +7,5 @@
 For predeployment testing, set `F4_ADDONS` to a directory containing the candidate `pos_price_checker_calculator` addon. The script prepends that path to Odoo's addon namespace without changing the running web workers. These integration checks depend on the named pilots and belong only on the test instance.
 
 Quotes are for a single independent line. Under round_globally, a multi-line order can distribute rounding cents across lines; the sum of independent quotes is not guaranteed to equal the marginal increase of an existing ticket. Browser rollout checks use one line per test ticket.
+
+Budget fixtures cover both a flat 107.75/kg price ($29.09 buys 249g) and the actual post-5% tier jump (143.66/kg below 250g, 107.75/kg from 250g: $29.09 buys 187g; $29.10 buys 250g). The latter prevents assuming a discounted unit price remains applicable below its minimum quantity.
