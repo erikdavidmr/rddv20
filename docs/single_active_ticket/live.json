@@ -1,0 +1,33 @@
+{
+  "database": "rddv20v1_20",
+  "active_boxes": 32,
+  "all_default_one": true,
+  "cashiers": [
+    {
+      "uid": 12,
+      "role": "cashier",
+      "boxes": [
+        53,
+        54
+      ],
+      "policy": "one",
+      "change_denied": true
+    },
+    {
+      "uid": 13,
+      "role": "cashier",
+      "boxes": [
+        45
+      ],
+      "policy": "one",
+      "change_denied": true
+    }
+  ],
+  "module_version": "20.0.1.4.0",
+  "hashes": {
+    "/mnt/extra-addons/rddv20/pos_restaurant_restiction_and_validation/models/model.py": "62411ad72533699c4e372d4d4444ec352b23599fd27020ff78a52cfcbbe7a460",
+    "/mnt/extra-addons/rddv20/pos_restaurant_restiction_and_validation/static/src/app/single_active_ticket.js": "9250d3fea302e15949750192b08d50c99b0da998e52bd9fa271ab9e80de34a4c",
+    "/mnt/extra-addons/rddv20/pos_restaurant_restiction_and_validation/static/src/app/single_ticket_tab_lock.js": "2ec2515f2d762d22903b3c528a6a9534bd2bf241be60c36bc953acc96f056443"
+  },
+  "existing_san_juan_session": 30
+}

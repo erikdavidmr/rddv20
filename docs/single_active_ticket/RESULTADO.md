@@ -19,3 +19,11 @@ Ambos completaron: bloqueo con +, rechazo de creación directa, recuperación de
 Pruebas adicionales: 11 escenarios Node de tickets (incluidos pagos parciales, pagados/cancelados, otras cajas, drafts de otro dispositivo, devolución sin mezcla y conservación de tickets previos), cuatro escenarios de autorización de cantidades, 12 contratos Odoo y las 37 regresiones de seguridad OTP previas, todos aprobados. Las pruebas inicialmente fallaron antes de implementar el campo y la guardia. Web Locks real en Chrome: cuatro comprobaciones de exclusión, recarga al reintentar, conservación de datos locales y recuperación tras recargar; ver locks.json.
 
 La revisión de código detectó y se corrigió la adquisición tardía del lock. La segunda revisión no identificó nuevos problemas importantes. Los cobros son de prueba en la copia; no se timbraron facturas ni se enviaron notificaciones a terceros.
+
+## Despliegue y comprobación final
+
+Commit ed43e65 publicado en main de GitHub rddv20 y aplicado con git pull. Se actualizó el módulo a 20.0.1.4.0 con respaldo completo validado por pg_restore --list. Se usó umask 022 para el checkout; los respaldos permanecen privados. El servicio está healthy.
+
+Las 32 cajas activas quedaron en one por inicialización del nuevo campo, y pueden cambiarse individualmente a unlimited desde ajustes o ficha de la caja. Los usuarios reales 12/13 conservan permisos de cajero y sus cajas (53/54 y 45); una transacción de solo lectura confirmó que no pueden cambiar la política. Se cotejaron hashes de Python y JavaScript cargados contra el repositorio y se verificó por HTTP el bootstrap one y los nuevos módulos en el bundle servido. Ver live.json, live_http.json y deployment.json.
+
+Se conservaron precios piloto, ventas, PIN, contraseñas y derechos administrativos según las huellas del respaldo. No se crearon ventas ni se abrieron/cerraron sesiones en producción para probar el límite. Los cobros, cambios de modo y autenticaciones de cajeros se ejecutaron en la copia aislada; no se cambiaron sus contraseñas reales para iniciar sesión en producción. Recargar las pestañas del POS que ya estaban abiertas para aplicar la nueva versión.

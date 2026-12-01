@@ -1,0 +1,22 @@
+{
+  "code_commit": "ed43e65245239cefdaf799a9dd12dc996e623517",
+  "module_version": "20.0.1.4.0",
+  "backup_directory": "/opt/sayrax/backups/rddv20v1/single-ticket-20261201T141143Z",
+  "backup_bytes": 22907795,
+  "backup_catalog_verified": true,
+  "service_health": "healthy",
+  "active_boxes_default_one": 32,
+  "prices_orders_pins_passwords_administrator_rights_preserved": true,
+  "validation_database": "rddv20v1_tiers_test",
+  "cashier_uids": [
+    12,
+    13
+  ],
+  "node_single_ticket_scenarios": 11,
+  "quantity_authorization_scenarios": 4,
+  "odoo_contracts": 12,
+  "otp_regressions": 37,
+  "browser_lock_checks": 4,
+  "cashier_browser_flows": 2,
+  "live_bootstrap_and_assets_checked": true
+}
