@@ -6,7 +6,8 @@
 #   License URL : <https://store.webkul.com/license.html/>
 #
 #################################################################################
-from odoo import api, fields, models
+from odoo import api, fields, models, _
+from odoo.exceptions import AccessError
 
 STATES = [
     ('orderline_deleted','Orderline Deleted'),
@@ -36,7 +37,10 @@ class ManagerApproval(models.Model):
     state = fields.Selection(STATES, string="Action")
     order_number = fields.Char(string='Order Number')
     is_otp = fields.Boolean(string="Autorizado por OTP", default=False, readonly=True)
-    otp_code = fields.Char(string="Código OTP", readonly=True)
+    otp_code = fields.Char(string="Código OTP", readonly=True, groups="base.group_system")
+    requested_by = fields.Many2one('res.users', default=lambda self: self.env.user, index=True)
+    operation_payload = fields.Json(readonly=True)
+    consumed = fields.Boolean(default=False, readonly=True)
 
     @api.depends('manager_approved', 'cashier')
     def _compute_employee_names(self):
@@ -45,20 +49,5 @@ class ManagerApproval(models.Model):
             rec.cashier_name = rec.sudo().cashier.name or ''
 
     @api.model
-    def getting_all_data(self,kwargs):
-        if(kwargs.get('state') == 'session_close'):
-            new = 'session_close'
-        elif(kwargs.get('state') == 'order_deleted'):
-            new = 'order_deleted'
-        else:
-            new = 'orderline_deleted'
-        return self.env['manager.approval'].create({
-            'session_id': kwargs.get('session_id'),
-            'cashier': kwargs.get('cashier1'),
-            'manager_approved': kwargs.get('manager'),
-            'state': new,
-            'receipt_number': kwargs.get('receipt'),
-            'order_number': kwargs.get('order_num'),
-            'is_otp': kwargs.get('is_otp', False),
-            'otp_code': kwargs.get('otp_code', False),
-        })
+    def getting_all_data(self, kwargs):
+        raise AccessError(_("Registre la autorización mediante la validación del servidor."))

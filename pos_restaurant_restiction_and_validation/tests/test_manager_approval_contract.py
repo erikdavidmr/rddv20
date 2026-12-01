@@ -18,23 +18,14 @@ class TestManagerApprovalContract(TransactionCase):
         }
         self.assertTrue(setting_fields <= set(self.env["res.config.settings"]._fields))
 
-    def test_manager_approval_access_is_granted_to_pos_users(self):
-        pos_user_group = self.env.ref("point_of_sale.group_pos_user")
-        access_ids = (
-            "access_pos_manager_approval_m",
-            "access_pos_manager_approval_u",
-        )
-        for access_id in access_ids:
-            access = self.env.ref(
-                f"pos_restaurant_restiction_and_validation.{access_id}"
-            )
-            self.assertEqual(access.model_id.model, "manager.approval")
-            self.assertEqual(access.group_id, pos_user_group)
-            self.assertEqual(access.operation, "crud")
-
-        mc_rule = self.env.ref("pos_restaurant_restiction_and_validation.rule_manager_approval_multi_company")
-        self.assertEqual(mc_rule.model_id.model, "manager.approval")
-        self.assertIn("company_ids", mc_rule.domain)
+    def test_approval_records_are_read_only_for_managers_and_unavailable_to_cashiers(self):
+        for xmlid, group in [('access_pos_manager_approval_m', 'point_of_sale.group_pos_manager'),
+                             ('access_pos_manager_approval_u', 'base.group_system'),
+                             ('access_pos_approval_otp_user', 'base.group_system'),
+                             ('access_pos_approval_otp_mgr', 'base.group_system')]:
+            access = self.env.ref(f'pos_restaurant_restiction_and_validation.{xmlid}')
+            self.assertEqual(access.group_id, self.env.ref(group))
+            self.assertEqual(access.operation, 'r')
 
     def test_pos_scripts_import_the_odoo_20_component_modules(self):
         addon = Path(__file__).parents[1]
@@ -64,28 +55,13 @@ class TestManagerApprovalContract(TransactionCase):
         for legacy_api in ("get_order()", "get_selected_orderline()", "get_product()", "get_orderlines()"):
             self.assertNotIn(legacy_api, source)
 
-    def test_manager_approval_uses_odoo_20_employee_roles_and_hashed_pins(self):
+    def test_all_frontend_authorizations_are_validated_on_server(self):
         addon = Path(__file__).parents[1]
-        active_scripts = (
-            "static/src/app/decrease_quantity_by_manager.js",
-            "static/src/app/delete_by_manager.js",
-            "static/src/app/session_close_by_manager.js",
-        )
-        for relative_path in active_scripts:
-            source = (addon / relative_path).read_text()
-            self.assertNotIn("advanced_employee_ids", source, relative_path)
-
-        for relative_path in active_scripts:
-            source = (addon / relative_path).read_text()
-            self.assertIn('models["hr.employee"].getAll()', source, relative_path)
-            self.assertNotIn("manager_employee_ids", source, relative_path)
-            self.assertIn('employee._role === "manager"', source, relative_path)
-            pin_check = "Sha1.hash(this.state.pin)" if relative_path == active_scripts[2] else "Sha1.hash(enteredPin)"
-            self.assertIn(pin_check, source, relative_path)
-        self.assertIn("cashier?._role === 'manager'", (addon / active_scripts[0]).read_text())
-        self.assertIn("cashier?._role !== 'manager'", (addon / active_scripts[1]).read_text())
-        source = (addon / active_scripts[2]).read_text()
-        self.assertNotIn('"pin"', source)
+        for name in ('decrease_quantity_by_manager', 'delete_by_manager', 'session_close_by_manager'):
+            source = (addon / f'static/src/app/{name}.js').read_text()
+            self.assertIn('"validate_approval"', source)
+            self.assertNotIn('"getting_all_data"', source)
+            self.assertNotIn('Sha1.hash(', source)
 
     def test_authorization_popup_declares_owl_3_props_schema(self):
         addon = Path(__file__).parents[1]
@@ -145,14 +121,8 @@ class TestManagerApprovalContract(TransactionCase):
         self.assertIn('t-if="this.props.opening_notes"', template)
         self.assertIn('t-model.proxy="this.state.notes"', template)
 
-    def test_session_close_audit_uses_odoo_20_active_cashier(self):
-        source = (
-            Path(__file__).parents[1]
-            / "static/src/app/session_close_by_manager.js"
-        ).read_text()
-        self.assertIn("const cashier = this.pos.accessRight.cashier", source)
-        self.assertIn("cashier1: cashier.id", source)
-        self.assertNotIn("this.pos.cashier.id", source)
-        self.assertNotIn("this.pos.cashier?.name", source)
-        self.assertIn("const approvalRegistered = await this.registerManagerApproval", source)
-        self.assertIn("if (!approvalRegistered)", source)
+    def test_session_close_requires_server_validation_result(self):
+        source = (Path(__file__).parents[1] / 'static/src/app/session_close_by_manager.js').read_text()
+        self.assertIn('serverValidated: true', source)
+        self.assertIn('result?.serverValidated === true', source)
+        self.assertIn('if (!approvalRegistered)', source)

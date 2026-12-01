@@ -14,29 +14,11 @@ import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 console.log("[Security] Módulo de eliminación de órdenes con soporte OTP cargado");
 
 patch(PosStore.prototype, {
-    async confirm1(selected_manager, order) {
-        const manager = selected_manager ? selected_manager.id : false;
-        const cashier1 = this.cashier.id;
-        const session_id = this.config.current_session_id.id;
-        const state = 'order_deleted';
-        const receipt = order ? order.uuid : false;
-        const order_num = order ? order.tracking_number : false;
-
-        await this.env.services.orm.call("manager.approval", "getting_all_data", [{
-            session_id,
-            manager,
-            cashier1,
-            state,
-            receipt,
-            order_num,
-        }]);
-    },
-
     _checkIfNeedsManagerApproval() {
         if (!this.config.enable_pos_restaurant_restiction || !this.config.enable_restriction_on_order_delete) {
             return false;
         }
-        return this.cashier?._role !== 'manager';
+        return this.accessRight.cashier?._role !== 'manager';
     },
 
     async _requestManagerApproval(order) {
@@ -64,7 +46,7 @@ patch(PosStore.prototype, {
                 otpRes = await this.env.services.orm.call("pos.approval.otp", "action_request_otp", [{
                     config_id: this.config.id,
                     session_id: this.config.current_session_id.id,
-                    cashier_id: this.cashier?.id,
+                    cashier_id: this.accessRight.cashier?.id,
                     action_type: 'order_deleted',
                     details: details,
                     receipt_number: order ? order.uuid : '',
@@ -107,7 +89,7 @@ patch(PosStore.prototype, {
                 enteredOtp,
                 'order_deleted',
                 details,
-                this.cashier?.id,
+                this.accessRight.cashier?.id,
                 order ? order.uuid : '',
                 order ? order.tracking_number : '',
             ]);
@@ -135,17 +117,6 @@ patch(PosStore.prototype, {
                 return false;
             }
 
-            if (this.models["hr.employee"]) {
-                const employeesList = this.models["hr.employee"].getAll().filter(
-                    (employee) => employee._role === "manager"
-                );
-                const matchedManager = employeesList.find(emp => emp._pin && emp._pin === Sha1.hash(enteredPin));
-                if (matchedManager) {
-                    await this.confirm1(matchedManager, order);
-                    return true;
-                }
-            }
-
             // Validar en backend (OTP o manager)
             const validation = await this.env.services.orm.call("pos.approval.otp", "validate_approval", [
                 this.config.id,
@@ -153,7 +124,7 @@ patch(PosStore.prototype, {
                 enteredPin,
                 'order_deleted',
                 details,
-                this.cashier?.id,
+                this.accessRight.cashier?.id,
                 order ? order.uuid : '',
                 order ? order.tracking_number : '',
             ]);
@@ -182,7 +153,7 @@ patch(PosStore.prototype, {
             }
         } else if (this.config.enable_pos_restaurant_restiction && this.config.enable_restriction_on_order_delete) {
             // Si el usuario actual ya es manager, solicita su propio PIN para confirmar
-            const manager = this.cashier;
+            const manager = this.accessRight.cashier;
             if (!manager?._pin) {
                 await this.env.services.dialog.add(AlertDialog, {
                     title: _t("PIN no configurado"),
@@ -201,16 +172,15 @@ patch(PosStore.prototype, {
                 return;
             }
 
-            const isPinValid = manager._pin === Sha1.hash(payload);
-            if (!isPinValid) {
-                await this.env.services.dialog.add(AlertDialog, {
-                    title: _t("PIN incorrecto"),
-                    body: _t("El PIN ingresado no es correcto."),
-                });
+            const validation = await this.env.services.orm.call("pos.approval.otp", "validate_approval", [
+                this.config.id, this.config.current_session_id.id, payload, 'order_deleted',
+                '', this.accessRight.cashier?.id, order?.uuid || '', order?.tracking_number || '',
+            ]);
+            if (!validation?.approved) {
+                this.dialog.add(AlertDialog, { title: _t("Autorización requerida"), body: _t("El servidor rechazó la autorización.") });
                 return;
             }
 
-            await this.confirm1(manager, order);
         }
 
         await super.onDeleteOrder(...arguments);

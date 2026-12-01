@@ -4,8 +4,8 @@
     <record id="access_limitacion_pos" model="ir.access">
         <field name="name">Mostrar solo punto de venta del usuario</field>
         <field name="model_id" ref="point_of_sale.model_pos_config" />
-        <field name="domain">['|', '|', '|', ('cashier_employee_ids', 'in', user.employee_id.id), ('manager_employee_ids', 'in', user.employee_id.id), ('restrictive_employee_ids', 'in', user.employee_id.id), ('supervised_employee_ids', 'in', user.employee_id.id)]</field>
-        <field name="operation">cru</field><field name="group_id" ref="rdd_module.rdd_point_of_sale_group" /></record>
+        <field name="domain">[('id', 'in', user.rdd_allowed_pos_ids.ids)]</field>
+        <field name="operation">r</field><field name="group_id" ref="rdd_module.rdd_point_of_sale_group" /></record>
 
     
     <record id="access_limitacion_almacen_type_manager" model="ir.access">
@@ -26,4 +26,40 @@
         <field name="operation">cru</field><field name="group_id" ref="rdd_module.rdd_warehouse_user" /></record>
         
     
+    <record id="cashier_scope_pos_config" model="ir.access">
+        <field name="name">Cajeros: cajas asignadas (pos.config)</field>
+        <field name="model_id" ref="point_of_sale.model_pos_config"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('id', 'in', user.rdd_allowed_pos_ids.ids)] if user.has_group('point_of_sale.group_pos_user') and not (user.has_group('point_of_sale.group_pos_manager') or user.has_group('base.group_system')) else []</field>
+    </record>
+    <record id="cashier_scope_pos_session" model="ir.access">
+        <field name="name">Cajeros: cajas asignadas (pos.session)</field>
+        <field name="model_id" ref="point_of_sale.model_pos_session"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('config_id', 'in', user.rdd_allowed_pos_ids.ids)] if user.has_group('point_of_sale.group_pos_user') and not (user.has_group('point_of_sale.group_pos_manager') or user.has_group('base.group_system')) else []</field>
+    </record>
+    <record id="cashier_scope_pos_order" model="ir.access">
+        <field name="name">Cajeros: cajas asignadas (pos.order)</field>
+        <field name="model_id" ref="point_of_sale.model_pos_order"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('config_id', 'in', user.rdd_allowed_pos_ids.ids)] if user.has_group('point_of_sale.group_pos_user') and not (user.has_group('point_of_sale.group_pos_manager') or user.has_group('base.group_system')) else []</field>
+    </record>
+    <record id="cashier_scope_pos_order_line" model="ir.access">
+        <field name="name">Cajeros: cajas asignadas (pos.order.line)</field>
+        <field name="model_id" ref="point_of_sale.model_pos_order_line"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('order_id.config_id', 'in', user.rdd_allowed_pos_ids.ids)] if user.has_group('point_of_sale.group_pos_user') and not (user.has_group('point_of_sale.group_pos_manager') or user.has_group('base.group_system')) else []</field>
+    </record>
+    <record id="cashier_scope_pos_payment" model="ir.access">
+        <field name="name">Cajeros: cajas asignadas (pos.payment)</field>
+        <field name="model_id" ref="point_of_sale.model_pos_payment"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('pos_order_id.config_id', 'in', user.rdd_allowed_pos_ids.ids)] if user.has_group('point_of_sale.group_pos_user') and not (user.has_group('point_of_sale.group_pos_manager') or user.has_group('base.group_system')) else []</field>
+    </record>
+    <record id="cashier_scope_report_pos_order" model="ir.access">
+        <field name="name">Cajeros: cajas asignadas (report.pos.order)</field>
+        <field name="model_id" ref="point_of_sale.model_report_pos_order"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('config_id', 'in', user.rdd_allowed_pos_ids.ids)] if user.has_group('point_of_sale.group_pos_user') and not (user.has_group('point_of_sale.group_pos_manager') or user.has_group('base.group_system')) else []</field>
+    </record>
 </odoo>

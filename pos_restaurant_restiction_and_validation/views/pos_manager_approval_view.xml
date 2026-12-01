@@ -22,7 +22,7 @@
                         <field name="state" />
                         <field name="company_id" groups="base.group_multi_company" />
                         <field name="is_otp" />
-                        <field name="otp_code" invisible="not is_otp" />
+                        <field name="requested_by"/><field name="consumed"/>
                     </group>
                 </sheet>
             </form>
@@ -43,7 +43,7 @@
                     decoration-danger="state == 'orderline_deleted'" />
                 <field name="company_id" groups="base.group_multi_company" optional="show" />
                 <field name="is_otp" string="Vía OTP Remoto" widget="boolean" optional="show" />
-                <field name="otp_code" optional="hide" />
+                <field name="requested_by" optional="show"/><field name="consumed" optional="show"/>
             </list>
         </field>
     </record>
@@ -70,5 +70,5 @@
     </record>
 
     <menuitem id="menuitem_manager_approval" parent="point_of_sale.menu_point_of_sale"
-        action="action_manager_approval" name="Manager Approval" />
+        action="action_manager_approval" name="Manager Approval" groups="point_of_sale.group_pos_manager,base.group_system" />
 </odoo>

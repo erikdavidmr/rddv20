@@ -12,8 +12,8 @@
     'author': "gerardosarracino,erikdmr",
     'license': 'OPL-1',
     'category': 'Project',
-    'version': '20.0.2.0.0',
-    'depends': ['base', 'mail', 'point_of_sale', 'product', 'sale', 'stock','stock_delivery', 'l10n_mx_edi', 'purchase', 'hr'],
+    'version': '20.0.2.1.0',
+    'depends': ['base', 'mail', 'point_of_sale', 'pos_hr', 'product', 'sale', 'stock','stock_delivery', 'l10n_mx_edi', 'purchase', 'hr'],
 
     'data': [
         'security/groups.xml',

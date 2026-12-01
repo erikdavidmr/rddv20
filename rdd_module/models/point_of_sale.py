@@ -1,11 +1,18 @@
 # -*- coding: utf-8 -*-
 
-from odoo import fields, models
+from odoo import api, fields, models, _
+from odoo.exceptions import AccessError
 #from odoo.exceptions import UserError
 
 
 class InheritPosConfig(models.Model):
     _inherit = 'pos.config'
+
+    def write(self, vals):
+        # No cashier may grant themselves a box, change price/security settings or the token.
+        if not self.env.su and not (self.env.user.has_group('point_of_sale.group_pos_manager') or self.env.user.has_group('base.group_system')):
+            raise AccessError(_("Solo un administrador POS puede modificar la configuración de cajas."))
+        return super().write(vals)
 
     prefix = fields.Char('Prefijo')
     suffix = fields.Char('Sufijo')
@@ -39,6 +46,46 @@ class PosPaymentMethod(models.Model):
 
 class PosSession(models.Model):
     _inherit = 'pos.session'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su:
+            for vals in vals_list:
+                config = self.env['pos.config'].browse(vals.get('config_id') or self.env.context.get('default_config_id'))
+                config.check_access('read')
+                if config.company_id not in self.env.user.company_ids:
+                    raise AccessError(_("Sucursal no autorizada."))
+                if vals.get('company_id', self.env.context.get('default_company_id', config.company_id.id)) != config.company_id.id:
+                    raise AccessError(_("La sucursal debe corresponder a la caja."))
+                if not (self.env.user.has_group('point_of_sale.group_pos_manager') or self.env.user.has_group('base.group_system')):
+                    if vals.get('state', self.env.context.get('default_state', 'opening_control')) != 'opening_control' or vals.get('user_id', self.env.context.get('default_user_id', self.env.uid)) != self.env.uid:
+                        raise AccessError(_("Un cajero solo puede abrir una sesión propia."))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if not self.env.su and not (self.env.user.has_group('point_of_sale.group_pos_manager') or self.env.user.has_group('base.group_system')):
+            if any(field in vals and any(session[field].id != vals[field] for session in self) for field in ('config_id', 'user_id', 'company_id')):
+                raise AccessError(_("No se puede cambiar la caja, sucursal o responsable de una sesión existente."))
+            if vals.get('state') in ('opened', 'opening_control') and any(session.state == 'closed' for session in self):
+                raise AccessError(_("Un cajero no puede reabrir una sesión cerrada."))
+        return super().write(vals)
+
+    def get_cash_in_out_list(self):
+        self.check_access('read')
+        return super().get_cash_in_out_list()
+
+    def delete_cash_in_out(self, absl_id, partner_id):
+        self.check_access('write')
+        return super().delete_cash_in_out(absl_id, partner_id)
+
+    def delete_opening_control_session(self):
+        self.check_access('write')
+        return super().delete_opening_control_session()
+
+    def load_data(self, local_data=None):
+        self.check_access('read')
+        self.config_id.check_access('read')
+        return super().load_data(local_data or {})
 
     def _create_session_account_move(self, orders):
         for pm in orders.payment_ids.payment_method_id.filtered(lambda p: p.type == 'bank' and not p.outstanding_account_id):

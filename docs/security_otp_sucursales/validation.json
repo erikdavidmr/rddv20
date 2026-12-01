@@ -1,0 +1,30 @@
+{
+  "database": "rddv20v1_tiers_test",
+  "orm_tests": 37,
+  "orm_failures": 0,
+  "contract_tests": 11,
+  "contract_failures": 0,
+  "javascript_scenarios": 4,
+  "http_checks": 20,
+  "http_passed": 20,
+  "concurrent_requests": 2,
+  "concurrent_approvals": 1,
+  "browser_san_juan": {
+    "uid": 12,
+    "employee_id": 53,
+    "role": "cashier",
+    "delete_without_approval": "blocked",
+    "cancel_preserves_line": true
+  },
+  "email_delivery": "mocked only; no third-party email sent",
+  "scope_exclusions": [
+    "PIN maestro fijo y oculto",
+    "OTP WhatsApp y ambos canales"
+  ],
+  "authorized_close": {
+    "uid": 13,
+    "session": 32,
+    "empty_qa_session": true,
+    "closed": true
+  }
+}

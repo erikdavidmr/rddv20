@@ -20,51 +20,29 @@ patch(OrderSummary.prototype, {
         this.orm = useService("orm");
     },
 
-    async confirm(selected_manager) {
-        const manager = selected_manager ? selected_manager.id : false;
-        const cashier1 = this.pos.accessRight.cashier?.id;
-        const session_id = this.pos.session.id;
-        const state = 'orderline_deleted';
-        const order = this.pos.getOrder();
-        const receipt = order.uuid;
-        const order_num = order.tracking_number;
-
-        await this.orm.call("manager.approval", "getting_all_data", [{
-            session_id,
-            manager,
-            cashier1,
-            state,
-            receipt,
-            order_num
-        }]);
-    },
-
     async updateSelectedOrderline({ buffer, key }) {
         const order = this.pos.getOrder();
         const selectedLine = order.getSelectedOrderline();
 
-        if (key === 'Backspace') {
-            if (!selectedLine) {
-                return super.updateSelectedOrderline(...arguments);
-            }
-
-            const product = selectedLine.getProduct ? selectedLine.getProduct() : selectedLine.product_id;
-            if (!product) {
-                return super.updateSelectedOrderline(...arguments);
-            }
-
-            // Verificar si necesita aprobación del manager
+        const removal = key === 'Backspace';
+        const proposed = buffer === null || buffer === '' ? 0 : Number(buffer);
+        const reduction = selectedLine && this.pos.numpadMode === 'quantity'
+            && Number.isFinite(proposed) && proposed < selectedLine.getQuantity();
+        if (selectedLine && (removal || reduction)) {
+            const product = selectedLine.getProduct();
             const needsApproval = this._checkIfNeedsManagerApproval(order, product.id);
-
-            if (needsApproval) {
-                const approved = await this._requestManagerApproval(product, selectedLine, order);
-                if (!approved) {
-                    return;
-                }
+            if (needsApproval && !await this._requestManagerApproval(product, selectedLine, order, removal ? null : proposed)) {
+                return;
             }
-
-            // Si está aprobado o no requiere autorización, eliminar línea
-            order.removeOrderline(selectedLine);
+            const savedLine = Number.isInteger(selectedLine.id);
+            if (removal) {
+                order.removeOrderline(selectedLine);
+            } else {
+                await super.updateSelectedOrderline(...arguments);
+            }
+            if (needsApproval && savedLine) {
+                await this.pos.syncAllOrders({ orders: [order], throw: true });
+            }
             return;
         }
 
@@ -92,15 +70,18 @@ patch(OrderSummary.prototype, {
         });
     },
 
-    async _requestManagerApproval(product, selectedLine, order) {
+    async _requestManagerApproval(product, selectedLine, order, targetQuantity = null) {
         const productName = product.display_name || product.name || _t("Producto");
         const qty = selectedLine ? (selectedLine.getQuantity ? selectedLine.getQuantity() : selectedLine.qty) : 1;
         const price = selectedLine ? (selectedLine.price_subtotal_incl || (selectedLine.prices?.total_included) || selectedLine.price_unit || 0) : 0;
 
+        const details = targetQuantity === null
+            ? _t("Borrado de línea: %s (%s uds - $%s)", productName, qty, price)
+            : _t("Reducción de línea: %s, de %s a %s uds ($%s)", productName, qty, targetQuantity, price);
         // 1. Mostrar diálogo de autorización híbrido (PIN o OTP Remoto)
         const actionChoice = await makeAwaitable(this.dialog, DenyPopup, {
             title: _t("Autorización Requerida"),
-            body: _t("Para eliminar \"%s\" (%s uds - $%s) se requiere autorización de gerencia.", productName, qty, price),
+            body: details + _t(". Se requiere autorización de gerencia."),
             confirmText: _t("Ingresar PIN"),
             requestOtpText: _t("Solicitar Código Remoto"),
             showRequestOtp: true,
@@ -112,7 +93,6 @@ patch(OrderSummary.prototype, {
 
         // 2. Opción A: Solicitar Código Temporal (OTP) al Gerente por Correo
         if (actionChoice === 'request_otp') {
-            const details = _t("Borrado de línea: %s (%s uds - $%s)", productName, qty, price);
             
             let otpRes;
             try {
@@ -122,6 +102,7 @@ patch(OrderSummary.prototype, {
                     cashier_id: this.pos.accessRight.cashier?.id,
                     action_type: 'orderline_deleted',
                     details: details,
+                    operation_payload: { line_uuid: selectedLine.uuid, target_quantity: targetQuantity },
                     receipt_number: order.uuid,
                     order_number: order.tracking_number,
                 }]);
@@ -168,6 +149,7 @@ patch(OrderSummary.prototype, {
                 this.pos.accessRight.cashier?.id,
                 order.uuid,
                 order.tracking_number,
+                { line_uuid: selectedLine.uuid, target_quantity: targetQuantity },
             ]);
 
             if (validation && validation.approved) {
@@ -193,20 +175,7 @@ patch(OrderSummary.prototype, {
                 return false;
             }
 
-            // Primero buscar entre gerentes cargados en la sesión POS
-            if (this.pos.models["hr.employee"]) {
-                const employeesList = this.pos.models["hr.employee"].getAll().filter(
-                    (employee) => employee._role === "manager"
-                );
-                const matchedManager = employeesList.find(emp => emp._pin && emp._pin === Sha1.hash(enteredPin));
-                if (matchedManager) {
-                    await this.confirm(matchedManager);
-                    return true;
-                }
-            }
-
-            // Si no coincide con un PIN local, validar en backend (por si es un OTP previamente generado)
-            const details = _t("Borrado de línea: %s (%s uds - $%s)", productName, qty, price);
+            // La autorización siempre se verifica en el servidor.
             const validation = await this.orm.call("pos.approval.otp", "validate_approval", [
                 this.pos.config.id,
                 this.pos.session.id,
@@ -216,6 +185,7 @@ patch(OrderSummary.prototype, {
                 this.pos.accessRight.cashier?.id,
                 order.uuid,
                 order.tracking_number,
+                { line_uuid: selectedLine.uuid, target_quantity: targetQuantity },
             ]);
 
             if (validation && validation.approved) {

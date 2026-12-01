@@ -1,0 +1,140 @@
+[
+  {
+    "user": "Usuario San Juan",
+    "uid": 12,
+    "check": "read assigned box",
+    "passed": true,
+    "error": null
+  },
+  {
+    "user": "Usuario San Juan",
+    "uid": 12,
+    "check": "list boxes",
+    "passed": true,
+    "error": null
+  },
+  {
+    "user": "Usuario San Juan",
+    "uid": 12,
+    "check": "other branch box",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario San Juan",
+    "uid": 12,
+    "check": "change security config",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario San Juan",
+    "uid": 12,
+    "check": "read OTP codes",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario San Juan",
+    "uid": 12,
+    "check": "forge approval",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario San Juan",
+    "uid": 12,
+    "check": "read approval audit",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario San Juan",
+    "uid": 12,
+    "check": "direct close",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario San Juan",
+    "uid": 12,
+    "check": "foreign session data",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario San Juan",
+    "check": "foreign HTTP POS route",
+    "passed": true,
+    "http_status": 403
+  },
+  {
+    "user": "Usuario Islas",
+    "uid": 13,
+    "check": "read assigned box",
+    "passed": true,
+    "error": null
+  },
+  {
+    "user": "Usuario Islas",
+    "uid": 13,
+    "check": "list boxes",
+    "passed": true,
+    "error": null
+  },
+  {
+    "user": "Usuario Islas",
+    "uid": 13,
+    "check": "other branch box",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario Islas",
+    "uid": 13,
+    "check": "change security config",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario Islas",
+    "uid": 13,
+    "check": "read OTP codes",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario Islas",
+    "uid": 13,
+    "check": "forge approval",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario Islas",
+    "uid": 13,
+    "check": "read approval audit",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario Islas",
+    "uid": 13,
+    "check": "direct close",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario Islas",
+    "uid": 13,
+    "check": "foreign session data",
+    "passed": true,
+    "error": "odoo.exceptions.AccessError"
+  },
+  {
+    "user": "Usuario Islas",
+    "check": "foreign HTTP POS route",
+    "passed": true,
+    "http_status": 403
+  }
+]

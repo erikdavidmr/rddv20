@@ -8,11 +8,11 @@
 #################################################################################
 {
   'name': 'Pos Restaurant Restrictions and Validations (with Remote OTP)',
-  'version': '20.0.1.2.0',
+  'version': '20.0.1.3.0',
   'author': 'Webkul Software Pvt. Ltd., gerardosarracino, Antigravity',
   'category': 'Point of Sale',
   'sequence': 1,
-  'summary': '''The Odoo POS Restaurant Restrictions and Validations Module enhances POS security by restricting employees from deleting order lines, orders or closing sessions without manager PIN or single-use Remote OTP via Email/WhatsApp.''',
+  'summary': '''The Odoo POS Restaurant Restrictions and Validations Module enhances POS security by restricting employees from deleting order lines, orders or closing sessions without manager PIN or single-use Remote OTP via Email.''',
   'description': """Enhances POS security with line deletion, order cancellation, and session close restrictions. Supports direct manager PIN entry (without manager dropdowns) and single-use dynamic OTP delivered by email with cash audit details for multi-branch remote approvals.""",
   'depends': ['point_of_sale', 'pos_restaurant', 'hr', 'pos_hr', 'mail'],
   'data': [

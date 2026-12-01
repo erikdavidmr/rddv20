@@ -6,14 +6,15 @@
 #   License URL : <https://store.webkul.com/license.html/>
 #
 #################################################################################
-import random
-import string
+import secrets
+import math
 import hashlib
 from datetime import timedelta
 import logging
+from markupsafe import Markup
 
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 _logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ class PosApprovalOtp(models.Model):
     _description = "Código Temporal de Autorización POS (OTP)"
     _order = "id desc"
 
-    code = fields.Char(string="Código OTP", size=8, required=True, index=True, readonly=True)
+    code = fields.Char(string="Código OTP", size=8, required=True, index=True, readonly=True, groups="base.group_system")
     pos_config_id = fields.Many2one("pos.config", string="Punto de Venta", required=True, ondelete="cascade", index=True)
     company_id = fields.Many2one("res.company", string="Compañía", related="pos_config_id.company_id", store=True)
     session_id = fields.Many2one("pos.session", string="Sesión POS", required=True, ondelete="cascade", index=True)
@@ -43,198 +44,180 @@ class PosApprovalOtp(models.Model):
     is_used = fields.Boolean(string="Usado", default=False, readonly=True)
     used_date = fields.Datetime(string="Fecha de Uso", readonly=True)
 
+    operation_payload = fields.Json(readonly=True)
+    requested_by = fields.Many2one("res.users", required=True, default=lambda self: self.env.user, index=True)
+    attempt_count = fields.Integer(default=0, readonly=True)
+
+    operation_summary = fields.Text(compute='_compute_operation_summary')
+
+    @api.depends('operation_payload', 'action_type')
+    def _compute_operation_summary(self):
+        for otp in self:
+            lines = []
+            if otp.action_type == 'session_close' and isinstance(otp.operation_payload, dict):
+                for key, amount in otp.operation_payload.items():
+                    method = self.env['pos.payment.method'].sudo().browse(int(key))
+                    lines.append(f"{method.name}: {amount:.2f}")
+            otp.operation_summary = '\n'.join(lines)
+
+    def _approval_context(self, config_id, session_id, cashier_id, action_type):
+        if not self.env.user.has_group('point_of_sale.group_pos_user'):
+            raise AccessError(_("Se requiere acceso al punto de venta."))
+        if action_type not in dict(ACTION_TYPES):
+            raise AccessError(_("Acción de autorización inválida."))
+        config = self.env['pos.config'].browse(config_id).exists()
+        session = self.env['pos.session'].browse(session_id).exists()
+        if not config or not session:
+            raise AccessError(_("Caja o sesión inválida."))
+        config.check_access('read')
+        session.check_access('read')
+        if (config.company_id not in self.env.user.company_ids
+                or session.config_id != config or session.state not in ('opened', 'opening_control')
+                or config.current_session_id != session):
+            raise AccessError(_("La sesión no corresponde a una caja activa autorizada."))
+        cashier = self.env['hr.employee'].sudo().browse(cashier_id).exists() if cashier_id else self.env['hr.employee']
+        is_manager = self.env.user.has_group('point_of_sale.group_pos_manager')
+        if not is_manager:
+            if not cashier or cashier.user_id != self.env.user or cashier.company_id != config.company_id:
+                raise AccessError(_("El cajero debe corresponder al usuario y sucursal autenticados."))
+            allowed = config.sudo().cashier_employee_ids | config.sudo().restrictive_employee_ids | config.sudo().supervised_employee_ids
+            if cashier not in allowed:
+                raise AccessError(_("El empleado no está asignado a esta caja."))
+        elif cashier and cashier.company_id != config.company_id:
+            raise AccessError(_("El empleado pertenece a otra sucursal."))
+        # Serialize issuance and validation, including two simultaneous uses of one code.
+        session.lock_for_update()
+        return config, session, cashier
+
+    def _operation_payload(self, config, action, payload):
+        if action == 'session_close':
+            return self._closing_payload(config, payload)
+        if action == 'orderline_deleted':
+            if not isinstance(payload, dict) or not isinstance(payload.get('line_uuid'), str) or not 1 <= len(payload['line_uuid']) <= 80:
+                raise AccessError(_("Se requiere el identificador de la línea a autorizar."))
+            quantity = payload.get('target_quantity')
+            if quantity is not None:
+                if isinstance(quantity, bool) or not isinstance(quantity, (float, int)) or not math.isfinite(quantity):
+                    raise AccessError(_("Cantidad de autorización inválida."))
+                quantity = float(quantity)
+            return {'line_uuid': payload['line_uuid'], 'target_quantity': quantity}
+        return False
+
+    def _closing_payload(self, config, payload):
+        if not isinstance(payload, dict) or not payload or len(payload) > 50:
+            raise AccessError(_("Se requiere el arqueo de cierre."))
+        allowed = {str(i) for i in config.payment_method_ids.ids}
+        result = {}
+        for key, value in payload.items():
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                raise AccessError(_("Importe de cierre inválido.")) from None
+            if str(key) not in allowed or not math.isfinite(number) or number < 0:
+                raise AccessError(_("Método o importe de cierre inválido."))
+            result[str(key)] = number
+        return result
+
     @api.model
     def action_request_otp(self, vals):
-        """
-        Genera un código OTP de un solo uso y lo envía por correo electrónico (y/o WhatsApp a futuro).
-        vals: {
-            'config_id': int,
-            'session_id': int,
-            'cashier_id': int,
-            'action_type': str,
-            'details': str,
-            'receipt_number': str,
-            'order_number': str,
-        }
-        """
-        config_id = vals.get('config_id')
-        session_id = vals.get('session_id')
-        config = self.env['pos.config'].browse(config_id)
-        session = self.env['pos.session'].browse(session_id)
+        config, session, cashier = self._approval_context(
+            vals.get('config_id'), vals.get('session_id'), vals.get('cashier_id'), vals.get('action_type'))
+        action = vals['action_type']
+        if action != 'session_close' and not vals.get('receipt_number'):
+            raise AccessError(_("La autorización requiere el identificador del ticket."))
+        payload = self._operation_payload(config, action, vals.get('operation_payload'))
+        now = fields.Datetime.now()
+        records = self.sudo().search([('session_id', '=', session.id), ('requested_by', '=', self.env.uid)], order='id desc')
+        if records and records[0].create_date > now - timedelta(seconds=60):
+            return {'success': False, 'message': _("Espere un minuto antes de solicitar otro código.")}
+        manager = config.sudo().manager_approval_employee_id
+        recipient = (config.manager_approval_email or manager.work_email or '').strip()
+        if not recipient:
+            return {'success': False, 'message': _("Configure el correo del gerente de esta caja.")}
+        # WhatsApp remains outside this implementation. Never claim successful delivery through it.
+        if config.otp_delivery_method == 'whatsapp':
+            return {'success': False, 'message': _("Utilice correo electrónico para solicitar el código.")}
+        minutes = min(max(config.otp_validity_minutes or 10, 1), 30)
+        records.filtered(lambda r: not r.is_used).write({'is_used': True, 'code': 'REVOKED'})
+        otp = self.sudo().create({
+            'code': f"{secrets.randbelow(1000000):06d}", 'pos_config_id': config.id,
+            'session_id': session.id, 'cashier_id': cashier.id, 'manager_id': manager.id,
+            'requested_by': self.env.uid, 'recipient_email': recipient, 'action_type': action,
+            'operation_payload': payload,
+            'details': vals.get('details') or '', 'receipt_number': vals.get('receipt_number') or '',
+            'order_number': str(vals.get('order_number') or ''),
+            'expiration_date': now + timedelta(minutes=minutes),
+        })
+        template = config.sudo().otp_mail_template_id or self.env.ref(
+            'pos_restaurant_restiction_and_validation.mail_template_pos_approval_otp', raise_if_not_found=False)
+        if not template:
+            otp.write({'is_used': True, 'code': 'REVOKED'})
+            return {'success': False, 'message': _("Falta la plantilla de correo OTP.")}
+        try:
+            # The cashier must not own or be able to read the generated outgoing email.
+            email_values = {'email_to': recipient, 'auto_delete': True}
+            if otp.operation_summary:
+                # Also append to existing/custom templates, without overwriting their stored body.
+                body = template.with_user(1)._render_field('body_html', otp.ids)[otp.id]
+                email_values['body_html'] = body + Markup('<p><strong>Importes contados que autoriza este código:</strong></p><pre>%s</pre>') % otp.operation_summary
+            mail_id = template.with_user(1).send_mail(otp.id, force_send=True, raise_exception=True,
+                email_values=email_values)
+            if not mail_id:
+                raise UserError(_("No se generó el correo."))
+        except Exception:
+            otp.write({'is_used': True, 'code': 'REVOKED'})
+            _logger.warning("POS OTP delivery failed for config %s", config.id)
+            return {'success': False, 'message': _("No se pudo enviar el código. No se autorizó la operación.")}
+        parts = recipient.split('@')
+        email = f"{parts[0][:1]}***@{parts[-1]}" if len(parts) == 2 else '***'
+        return {'success': True, 'email': email, 'validity_minutes': minutes}
 
-        if not config.exists() or not session.exists():
-            return {'success': False, 'message': _("Configuración o sesión POS inválida.")}
-
-        # 1. Determinar el correo destinatario
-        recipient_email = False
-        manager_emp = config.manager_approval_employee_id
-        if config.manager_approval_email:
-            recipient_email = config.manager_approval_email.strip()
-        elif manager_emp and manager_emp.work_email:
-            recipient_email = manager_emp.work_email.strip()
-        elif config.company_id.email:
-            recipient_email = config.company_id.email.strip()
-
-        if not recipient_email:
-            return {
-                'success': False,
-                'message': _("No hay correo configurado para el gerente en esta sucursal (%s). Configure el correo en los ajustes de Punto de Venta.") % config.name
-            }
-
-        # 2. Generar código OTP de 6 dígitos numéricos
-        otp_code = ''.join(random.choices(string.digits, k=6))
-
-        validity_minutes = config.otp_validity_minutes or 10
-        expiration_date = fields.Datetime.now() + timedelta(minutes=validity_minutes)
-
-        cashier_id = vals.get('cashier_id')
-        cashier = self.env['hr.employee'].browse(cashier_id) if cashier_id else False
-
-        # Invalida códigos anteriores no usados para la misma sesión y acción
-        self.search([
-            ('session_id', '=', session.id),
-            ('action_type', '=', vals.get('action_type')),
-            ('is_used', '=', False)
-        ]).write({'is_used': True})
-
-        # 3. Crear registro OTP
-        otp_record = self.create({
-            'code': otp_code,
-            'pos_config_id': config.id,
-            'session_id': session.id,
-            'cashier_id': cashier.id if cashier and cashier.exists() else False,
-            'manager_id': manager_emp.id if manager_emp and manager_emp.exists() else False,
-            'recipient_email': recipient_email,
-            'action_type': vals.get('action_type', 'orderline_deleted'),
-            'details': vals.get('details', ''),
-            'receipt_number': vals.get('receipt_number', ''),
-            'order_number': vals.get('order_number', ''),
-            'expiration_date': expiration_date,
-            'is_used': False,
+    def _record_approval(self, config, session, cashier, manager, action, receipt, order, is_otp, payload=False):
+        self.env['manager.approval'].sudo().create({
+            'session_id': session.id, 'cashier': cashier.id, 'manager_approved': manager.id,
+            'state': action, 'receipt_number': receipt or '', 'order_number': str(order or ''),
+            'is_otp': is_otp, 'otp_code': False, 'requested_by': self.env.uid, 'operation_payload': payload,
         })
 
-        # 4. Despachar notificación
-        delivery_method = config.otp_delivery_method or 'email'
-        if delivery_method in ('email', 'both'):
-            template = config.otp_mail_template_id or self.env.ref(
-                'pos_restaurant_restiction_and_validation.mail_template_pos_approval_otp',
-                raise_if_not_found=False
-            )
-            if template:
-                try:
-                    template.send_mail(otp_record.id, force_send=True, email_values={'email_to': recipient_email})
-                    _logger.info("OTP POS email sent successfully to %s for config %s", recipient_email, config.name)
-                except Exception as e:
-                    _logger.error("Error sending OTP email: %s", str(e))
-            else:
-                _logger.warning("No mail template found for POS OTP.")
-
-        # Futura integración WhatsApp
-        if delivery_method in ('whatsapp', 'both'):
-            self._send_whatsapp_notification(otp_record, config)
-
-        # Ofuscar correo para privacidad en pantalla: ej. j***@empresa.com
-        parts = recipient_email.split('@')
-        if len(parts) == 2 and len(parts[0]) > 2:
-            obfuscated_email = f"{parts[0][:2]}***@{parts[1]}"
-        else:
-            obfuscated_email = recipient_email
-
-        return {
-            'success': True,
-            'email': obfuscated_email,
-            'validity_minutes': validity_minutes,
-        }
-
-    def _send_whatsapp_notification(self, otp_record, config):
-        """
-        Punto de extensión para envío de WhatsApp cuando el módulo de WhatsApp esté instalado.
-        """
-        phone = config.manager_approval_phone or (otp_record.manager_id and otp_record.manager_id.mobile_phone)
-        if not phone:
-            return
-        _logger.info("Preparado para WhatsApp: enviando OTP %s al teléfono %s", otp_record.code, phone)
-
     @api.model
-    def validate_approval(self, config_id, session_id, entered_pin, action_type, details=None, cashier_id=None, receipt_number=None, order_number=None):
-        """
-        Valida el código ingresado:
-        1. Primero busca si es un OTP temporal válido.
-        2. Si no es OTP, busca si coincide con el PIN permanente de algún manager autorizado.
-        """
-        pin_str = str(entered_pin).strip()
+    def validate_approval(self, config_id, session_id, entered_pin, action_type, details=None,
+                          cashier_id=None, receipt_number=None, order_number=None, operation_payload=None):
+        config, session, cashier = self._approval_context(config_id, session_id, cashier_id, action_type)
+        if action_type != 'session_close' and not receipt_number:
+            raise AccessError(_("La autorización requiere el identificador del ticket."))
+        payload = self._operation_payload(config, action_type, operation_payload)
+        pin = str(entered_pin or '').strip()
         now = fields.Datetime.now()
-        config = self.env['pos.config'].browse(config_id)
-
-        # 1. Verificar OTP Temporal
-        otp = self.search([
-            ('pos_config_id', '=', config_id),
-            ('session_id', '=', session_id),
-            ('code', '=', pin_str),
-            ('action_type', '=', action_type),
-            ('is_used', '=', False),
-            ('expiration_date', '>=', now),
-        ], limit=1, order="id desc")
-
+        failure = {'approved': False, 'message': _("PIN o código incorrecto, usado o expirado.")}
+        otp = self.sudo().search([
+            ('pos_config_id', '=', config.id), ('session_id', '=', session.id),
+            ('requested_by', '=', self.env.uid), ('cashier_id', '=', cashier.id),
+            ('is_used', '=', False), ('expiration_date', '>', now),
+        ], limit=1, order='id desc')
         if otp:
-            # Quemar el OTP inmediatamente
-            otp.write({
-                'is_used': True,
-                'used_date': now,
-            })
-
-            # Registrar en manager.approval
-            manager_emp = otp.manager_id
-            self.env['manager.approval'].create({
-                'session_id': session_id,
-                'cashier': cashier_id or (otp.cashier_id.id if otp.cashier_id else False),
-                'manager_approved': manager_emp.id if manager_emp else False,
-                'state': action_type,
-                'receipt_number': receipt_number or otp.receipt_number,
-                'order_number': order_number or otp.order_number,
-                'is_otp': True,
-                'otp_code': otp.code,
-            })
-
-            return {
-                'approved': True,
-                'is_otp': True,
-                'manager_id': manager_emp.id if manager_emp else False,
-                'manager_name': manager_emp.name if manager_emp else _("Gerente Remoto (OTP)"),
-            }
-
-        # 2. Verificar PIN permanente de Gerente (Presencial)
-        hashed_pin = hashlib.sha1(pin_str.encode('utf-8')).hexdigest()
-
-        # Buscar en managers asignados a este POS
-        managers = config.manager_employee_ids.filtered(lambda m: m.pin in (pin_str, hashed_pin))
+            otp.invalidate_recordset()
+            attempts_available = otp.attempt_count < 5
+            if attempts_available:
+                otp.attempt_count += 1
+            bound = (otp.action_type == action_type and (otp.receipt_number or '') == (receipt_number or '')
+                     and (otp.details or '') == (details or '')
+                     and (otp.order_number or '') == str(order_number or '')
+                     and (otp.operation_payload or False) == payload)
+            if attempts_available and bound and secrets.compare_digest(otp.code.encode(), pin.encode()):
+                manager = otp.manager_id
+                otp.write({'is_used': True, 'used_date': now, 'code': 'CONSUMED'})
+                self._record_approval(config, session, cashier, manager, action_type, receipt_number, order_number, True, payload)
+                return {'approved': True, 'is_otp': True, 'manager_id': manager.id,
+                        'manager_name': manager.name or _("Gerente remoto")}
+        # Preserve the existing permanent PIN mechanism; always validate on the server.
+        hashed = hashlib.sha1(pin.encode('utf-8')).hexdigest()
+        managers = config.sudo().manager_employee_ids.filtered(lambda m: m.pin and m.pin in (pin, hashed))
         if not managers:
-            # Buscar en empleados de la misma compañía con rol manager
-            managers = self.env['hr.employee'].search([
-                ('company_id', 'in', [config.company_id.id, False]),
-                '|', ('pin', '=', pin_str), ('pin', '=', hashed_pin)
-            ]).filtered(lambda m: m.user_id and m.user_id.has_group('point_of_sale.group_pos_manager'))
-
-        if managers:
+            managers = self.env['hr.employee'].sudo().search([
+                ('company_id', '=', config.company_id.id), '|', ('pin', '=', pin), ('pin', '=', hashed),
+            ]).filtered(lambda m: m.pin and m.user_id and m.user_id.has_group('point_of_sale.group_pos_manager'))
+        if pin and managers:
             manager = managers[0]
-            self.env['manager.approval'].create({
-                'session_id': session_id,
-                'cashier': cashier_id,
-                'manager_approved': manager.id,
-                'state': action_type,
-                'receipt_number': receipt_number,
-                'order_number': order_number,
-                'is_otp': False,
-                'otp_code': False,
-            })
-            return {
-                'approved': True,
-                'is_otp': False,
-                'manager_id': manager.id,
-                'manager_name': manager.name,
-            }
-
-        return {
-            'approved': False,
-            'message': _("PIN o Código Temporal incorrecto o expirado."),
-        }
+            self._record_approval(config, session, cashier, manager, action_type, receipt_number, order_number, False, payload)
+            return {'approved': True, 'is_otp': False, 'manager_id': manager.id, 'manager_name': manager.name}
+        return failure

@@ -1,0 +1,15 @@
+{
+  "uid": 12,
+  "simultaneous_requests": 2,
+  "approved": 1,
+  "results": [
+    {
+      "approved": false,
+      "error": "odoo.exceptions.LockError"
+    },
+    {
+      "approved": true,
+      "error": null
+    }
+  ]
+}

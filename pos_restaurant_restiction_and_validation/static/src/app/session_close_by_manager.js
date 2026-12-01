@@ -141,6 +141,7 @@ export class ManagerSelectPopup extends Component {
                 cashier_id: pos.accessRight.cashier?.id,
                 action_type: 'session_close',
                 details: details,
+                operation_payload: this.props.sessionData.closingPayload,
                 receipt_number: '',
                 order_number: '',
             }]);
@@ -164,24 +165,7 @@ export class ManagerSelectPopup extends Component {
             return;
         }
 
-        const hashedPin = Sha1.hash(this.state.pin);
-
-        // 1. Reconocimiento automático de gerente presencial (sin selector desplegable)
-        const matchedManager = this.props.managers.find(
-            m => m._pin && m._pin === hashedPin
-        );
-
-        if (matchedManager) {
-            this.props.onConfirm({ 
-                confirmed: true,
-                manager: matchedManager,
-                enteredPin: this.state.pin,
-                is_otp: false
-            });
-            return;
-        }
-
-        // 2. Si no es el PIN físico de ningún gerente local, validar si es código OTP temporal en backend
+        // PIN presencial y OTP se verifican siempre en el servidor.
         try {
             const pos = this.env.services.pos;
             const details = this._formatClosingDetails();
@@ -192,6 +176,7 @@ export class ManagerSelectPopup extends Component {
                 'session_close',
                 details,
                 pos.accessRight.cashier?.id,
+                null, null, this.props.sessionData.closingPayload,
             ]);
 
             if (validation && validation.approved) {
@@ -199,7 +184,8 @@ export class ManagerSelectPopup extends Component {
                     confirmed: true,
                     manager: { id: validation.manager_id, name: validation.manager_name },
                     enteredPin: this.state.pin,
-                    is_otp: true
+                    is_otp: validation.is_otp,
+                    serverValidated: true
                 });
                 return;
             }
@@ -249,7 +235,7 @@ patch(ClosePosPopup.prototype, {
         console.log("[ClosePosPopup] Interceptando confirm() - botón Close Register presionado");
         
         // Si no está habilitado pos_hr o la restricción de cierre, proceder directo con el cierre nativo
-        if (!this.pos.config.module_pos_hr || !this.pos.config.enable_restriction_on_session_close) {
+        if (!this.pos.config.enable_pos_restaurant_restiction || !this.pos.config.enable_restriction_on_session_close) {
             return super.confirm(...arguments);
         }
 
@@ -295,18 +281,22 @@ patch(ClosePosPopup.prototype, {
             cashData,
             salesData,
             closingNotes,
-            sessionStart
+            sessionStart,
+            closingPayload: Object.fromEntries(Object.entries(this.state.payments).map(
+                ([id, payment]) => [id, parseFloat(payment.counted)]
+            )),
         };
     },
 
     async showManagerValidation(sessionData) {
-        if (!this.pos.config.module_pos_hr || !this.pos.config.enable_restriction_on_session_close) {
+        if (!this.pos.config.enable_pos_restaurant_restiction || !this.pos.config.enable_restriction_on_session_close) {
             return { confirmed: true };
         }
 
         const employeeModel = this.pos.models["hr.employee"];
         if (!employeeModel) {
-            return { confirmed: true };
+            this.dialog.add(AlertDialog, { title: _t("Cajero requerido"), body: _t("Configure los empleados de esta caja antes de cerrar.") });
+            return { confirmed: false };
         }
 
         // Obtener lista de managers autorizados en este POS
@@ -314,9 +304,6 @@ patch(ClosePosPopup.prototype, {
             (employee) => employee._role === "manager"
         );
 
-        if (!managers.length) {
-            return { confirmed: true };
-        }
 
         return new Promise((resolve) => {
             const dialogProps = {
@@ -332,44 +319,7 @@ patch(ClosePosPopup.prototype, {
         });
     },
 
-    async registerManagerApproval(managerValidationResult) {
-        if (this.pos.config.module_pos_hr) {
-            const cashier = this.pos.accessRight.cashier;
-            if (!cashier?.id) {
-                this.dialog.add(AlertDialog, {
-                    title: _t("Cajero no disponible"),
-                    body: _t("No se pudo identificar al cajero para registrar la aprobación."),
-                });
-                return false;
-            }
-
-            // Si fue validado por OTP remoto, el backend ya lo registró en manager.approval
-            if (managerValidationResult.is_otp) {
-                return true;
-            }
-
-            try {
-                await this.env.services.orm.call(
-                    "manager.approval",
-                    "getting_all_data",
-                    [{
-                        session_id: this.pos.config.current_session_id.id, 
-                        manager: managerValidationResult.manager.id, 
-                        cashier1: cashier.id,
-                        state: 'session_close',
-                        is_otp: false
-                    }]
-                );
-                return true;
-            } catch (error) {
-                console.error("[ClosePosPopup] Error registrando aprobación:", error);
-                this.dialog.add(AlertDialog, {
-                    title: _t("Error al registrar aprobación"),
-                    body: _t("La sesión no se pudo cerrar porque falló el registro de aprobación."),
-                });
-                return false;
-            }
-        }
-        return true;
-    }
+    async registerManagerApproval(result) {
+        return result?.serverValidated === true;
+    },
 });

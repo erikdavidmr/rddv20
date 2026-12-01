@@ -9,3 +9,6 @@
 from . import model
 from . import pos_manager_approval
 from . import pos_approval_otp
+
+from . import pos_session_security
+from . import pos_order_security
