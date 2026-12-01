@@ -1,0 +1,32 @@
+[
+  {
+    "uid": 12,
+    "name": "Usuario San Juan",
+    "role": "cashier",
+    "box": 53,
+    "plus_blocked": true,
+    "direct_creation_blocked": true,
+    "reload_preserves_ticket": true,
+    "second_tab_blocked": true,
+    "retry_recovers_ticket": true,
+    "real_cash_checkout_frees_slot": true,
+    "cashier_cannot_change_policy": true,
+    "unlimited_allows_multiple": true,
+    "page_errors": []
+  },
+  {
+    "uid": 13,
+    "name": "Usuario Islas",
+    "role": "cashier",
+    "box": 45,
+    "plus_blocked": true,
+    "direct_creation_blocked": true,
+    "reload_preserves_ticket": true,
+    "second_tab_blocked": true,
+    "retry_recovers_ticket": true,
+    "real_cash_checkout_frees_slot": true,
+    "cashier_cannot_change_policy": true,
+    "unlimited_allows_multiple": true,
+    "page_errors": []
+  }
+]

@@ -1,0 +1,13 @@
+# Un ticket activo por caja y navegador
+
+Solicitud: selector por caja «Un ticket activo» / «Ilimitado». El usuario confirmó que abarca todas las pestañas del mismo navegador. Implementación en rddv20_repo; validación con las cuentas reales San Juan (12) e Islas (13) en la copia aislada, y comprobaciones de conservación al desplegar.
+
+Diseño: campo `active_ticket_policy` en pos.config, relacionado en res.config.settings y disponible en la ficha/configuración de la caja. Valor inicial «one»; «unlimited» conserva el flujo nativo. Se aplica también a administradores, porque es una política de la caja. Los permisos existentes impiden al cajero modificarla.
+
+Un ticket activo es una orden en borrador de esa caja, incluso vacía, con pago parcial o devolución. Una pagada/cancelada libera el cupo. Crear otra desde «+», Órdenes o una llamada directa al servicio se bloquea antes de crear o modificar datos. Se reutiliza el ticket existente únicamente en rutas de navegación sin datos nuevos; nunca se mezclan clientes, líneas ni devoluciones. La selección de órdenes históricas para consultar no ocupa cupo. Tickets anteriores múltiples se conservan y pueden resolverse, pero bloquean nuevas altas; nunca se cancelan solos.
+
+Para varias pestañas se usará un Web Lock exclusivo por origen/base/caja, antes de leer IndexedDB o inicializar el dispositivo POS. Solo una pestaña puede operar esa caja en modo uno. La otra muestra un aviso y botón Reintentar sin cerrar la primera. Reintentar recarga la página para no continuar con datos locales antiguos. El navegador libera el lock al cerrar/recargar; al volver desde bfcache se recarga para adquirirlo otra vez. HTTPS y Web Locks son necesarios para este modo; si no están disponibles, se bloquea el acceso y se explica cómo abrir un navegador compatible. No se usan leases con vencimiento que puedan dejar trabajar dos pestañas a la vez.
+
+No se impone un límite global de órdenes en SQL, porque afectaría otros navegadores/equipos fuera del alcance. El modo ilimitado mantiene el comportamiento nativo de pestañas. Esta política de navegador no pretende impedir que una persona con herramientas de desarrollo altere JavaScript; se conservan todas las validaciones OTP/ACL del servidor.
+
+Pruebas: primero regresiones fallidas; luego pruebas de creación normal, directa, pago parcial, pagada/cancelada, devolución sin mezcla, configuración, conservación de tickets previos, recarga y contención entre pestañas. Se probarán ambos usuarios por autenticación normal y selección de empleado sin modificar roles. Ningún correo, contraseña o PIN de producción se cambia para las pruebas.

@@ -55,7 +55,7 @@
      Qué protege y qué registra
     </h2>
     <p>
-     El módulo incorpora controles para borrar una línea mediante el flujo de eliminación del POS, cancelar un ticket completo y autorizar el cierre de caja. Cada control se configura por caja.
+     El módulo permite elegir un ticket activo o tickets ilimitados por caja, y protege el borrado o reducción de líneas, la cancelación de tickets y el cierre mediante autorización de gerencia.
     </p>
     <p>
      La autorización puede realizarse con un
@@ -72,6 +72,14 @@
      WhatsApp aparece en los campos de configuración, pero esta versión solo tiene un punto de extensión para ese canal: no implementa el envío real de mensajes. Para un flujo operativo utiliza correo y valida su entrega. No debe anunciarse Email + WhatsApp como doble entrega garantizada.
     </div>
    </section>
+   <section id="ticket-unico" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">Un ticket activo o Ilimitado</h2>
+    <p><strong>Un ticket activo:</strong> mientras la venta siga pendiente, el botón + y Nueva orden no abren otra venta. Cobra el ticket o cancélalo con la autorización correspondiente. Un ticket vacío, una devolución y un pago parcial también ocupan el cupo. F4 sigue disponible para consultar precios sin abrir otra venta.</p>
+    <p><strong>Ejemplo:</strong> Ana está cobrando dulces y el cliente va por su cartera. Para atender a otro cliente debe terminar o cancelar esa venta. Si solo necesita consultar el precio de otro producto, utiliza F4.</p>
+    <p><strong>Todas las pestañas:</strong> esta caja solo puede operarse en una pestaña del mismo perfil de navegador. Si la abres en otra, aparece un aviso. Cierra la primera y pulsa Reintentar para recargar los datos y recuperar el ticket pendiente. No se cierra la pestaña que está trabajando.</p>
+    <p><strong>Ilimitado:</strong> permite varias ventas pendientes mediante el comportamiento habitual de Odoo. No elimina tickets existentes al cambiar de opción. Si activas el límite cuando había varios pendientes, resuélvelos antes de iniciar nuevas ventas.</p>
+    <p>El límite corresponde a la caja en ese perfil y sitio del navegador; otros equipos o perfiles tienen su propio contexto. Se requiere HTTPS y un navegador actualizado. Las consultas de tickets ya pagados siguen disponibles. Esta política de interfaz conserva las validaciones y autorizaciones del servidor; no sustituye sus permisos.</p>
+   </section>
    <section id="configuracion" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
     <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Configurar una caja
@@ -83,6 +91,9 @@
        Punto de Venta → Configuración → Ajustes
       </strong>
       , selecciona la caja y compañía correctas.
+     </li>
+     <li style="margin:7px 0;">
+      En <strong>Tickets activos por navegador</strong> elige <strong>Un ticket activo</strong> (valor inicial) o <strong>Ilimitado</strong>. También está disponible en la ficha de la caja. Guarda y recarga el POS para aplicar el cambio.
      </li>
      <li style="margin:7px 0;">
       En el bloque de restricciones activa el control general y marca las operaciones que quieres proteger: líneas, tickets y cierre de sesión.
@@ -122,9 +133,9 @@
      </figcaption>
     </figure>
     <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
-     <img alt="2. Parámetros OTP: canal, destinatario, vigencia y plantilla. La captura conserva “Ambos” del piloto; para entrega operativa configura correo, pues WhatsApp sigue pendiente de integración. Datos de contacto ocultos." loading="lazy" src="captures/01_configuracion_restricciones.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <img alt="2. Parámetros OTP: canal, destinatario, vigencia y plantilla. La captura conserva “Ambos” del piloto; para entrega operativa configura correo, pues WhatsApp no forma parte del flujo de correo. Datos de contacto ocultos." loading="lazy" src="captures/01_configuracion_restricciones.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
      <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
-      2. Parámetros OTP: canal, destinatario, vigencia y plantilla. La captura conserva “Ambos” del piloto; para entrega operativa configura correo, pues WhatsApp sigue pendiente de integración. Datos de contacto ocultos.
+      2. Parámetros OTP: canal, destinatario, vigencia y plantilla. La captura conserva “Ambos” del piloto; para entrega operativa configura correo, pues WhatsApp no forma parte del flujo de correo. Datos de contacto ocultos.
      </figcaption>
     </figure>
     <div class="limit" style="background-color:#fff7e7;border-left:4px solid #bc8627;padding:16px;margin:16px 0;">
@@ -211,7 +222,7 @@
      </li>
     </ol>
     <p>
-     El destinatario se resuelve primero desde el correo explícito de la caja; después desde el correo laboral del gerente asignado y, como último recurso, desde el correo de la compañía. Configura un correo explícito para evitar destinatarios inesperados.
+     El destinatario se resuelve desde el correo explícito de la caja o el correo laboral del gerente asignado. Configura un correo explícito y verifica su entrega. Si falla el envío, el código se invalida y la operación no se autoriza.
     </p>
     <div class="note" style="background-color:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0;">
      El código está asociado a la sesión y al tipo de acción; el detalle sirve para informar al gerente, no debe confundirse con una firma criptográfica del contenido exacto de la línea. No compartas el PIN permanente por correo o chat.
@@ -276,7 +287,7 @@
       <strong>
        Disminuir cantidad:
       </strong>
-      la protección de líneas está conectada al flujo de borrado con Backspace; no es una garantía general de aprobación para cualquier cambio de cantidad o precio.
+      el borrado y la reducción de cantidad requieren la autorización correspondiente. En las líneas guardadas, el servidor comprueba la línea y la cantidad autorizadas. Esto no concede permiso general para modificar precios.
      </li>
      <li style="margin:7px 0;">
       El módulo no sustituye los permisos de Odoo, las reglas multiempresa ni la auditoría contable. Tampoco garantiza un correo posterior por cada borrado autorizado.

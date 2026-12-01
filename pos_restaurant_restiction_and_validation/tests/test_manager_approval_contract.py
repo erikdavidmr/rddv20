@@ -126,3 +126,13 @@ class TestManagerApprovalContract(TransactionCase):
         self.assertIn('serverValidated: true', source)
         self.assertIn('result?.serverValidated === true', source)
         self.assertIn('if (!approvalRegistered)', source)
+
+    def test_single_ticket_setting_and_pos_loading(self):
+        field = self.env['pos.config']._fields.get('active_ticket_policy')
+        self.assertIsNotNone(field)
+        self.assertEqual(dict(field.selection), {'one':'Un ticket activo','unlimited':'Ilimitado'})
+        self.assertEqual(self.env['pos.config'].default_get(['active_ticket_policy'])['active_ticket_policy'],'one')
+        self.assertIn('active_ticket_policy', self.env['pos.config']._load_pos_data_fields(self.env['pos.config']))
+        setting = self.env['res.config.settings']._fields['pos_active_ticket_policy']
+        self.assertEqual(setting.related,'pos_config_id.active_ticket_policy')
+        self.assertIn('active_ticket_policy',self.env.ref('pos_restaurant_restiction_and_validation.pos_index_single_ticket_policy').arch_db)

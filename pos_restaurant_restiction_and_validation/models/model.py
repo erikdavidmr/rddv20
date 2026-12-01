@@ -19,6 +19,12 @@ class PosConfig(models.Model):
     enable_restriction_on_order_delete = fields.Boolean("Enable Restriction on Order Delete", default=True)
     enable_restriction_on_session_close = fields.Boolean("Enable Restriction on Session Close", default=True)
 
+    active_ticket_policy = fields.Selection([
+        ('one', 'Un ticket activo'),
+        ('unlimited', 'Ilimitado'),
+    ], string="Tickets activos por navegador", required=True, default='one',
+       help="Un ticket: termina o cancela la venta antes de abrir otra y permite una sola pestaña de esta caja en el navegador. Ilimitado: permite varios tickets pendientes. Recarga el POS después de cambiar esta opción.")
+
     # Configuración de Código Temporal (OTP)
     otp_delivery_method = fields.Selection([
         ('email', 'Correo Electrónico'),
@@ -36,6 +42,7 @@ class PosConfig(models.Model):
     def _load_pos_data_fields(self, config):
         loaded_fields = super()._load_pos_data_fields(config)
         extra_fields = [
+            "active_ticket_policy",
             "enable_pos_restaurant_restiction",
             "enable_restriction_on_orderline_delete",
             "enable_restriction_on_order_delete",
@@ -52,6 +59,8 @@ class PosConfig(models.Model):
 
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
+
+    pos_active_ticket_policy = fields.Selection(related="pos_config_id.active_ticket_policy", readonly=False)
 
     is_pos_restaurant_restiction = fields.Boolean(related="pos_config_id.enable_pos_restaurant_restiction", readonly=False)
     is_restriction_on_orderline_delete = fields.Boolean(related="pos_config_id.enable_restriction_on_orderline_delete", readonly=False)

@@ -1,0 +1,6 @@
+{
+  "exclusive_second_tab": true,
+  "retry_reloads_before_continuing": true,
+  "pending_local_data_preserved": true,
+  "reload_reacquires_lock": true
+}

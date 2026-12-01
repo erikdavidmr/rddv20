@@ -8,7 +8,7 @@
 #################################################################################
 {
   'name': 'Pos Restaurant Restrictions and Validations (with Remote OTP)',
-  'version': '20.0.1.3.0',
+  'version': '20.0.1.4.0',
   'author': 'Webkul Software Pvt. Ltd., gerardosarracino, Antigravity',
   'category': 'Point of Sale',
   'sequence': 1,
@@ -29,6 +29,8 @@
       'pos_restaurant_restiction_and_validation/static/src/app/decrease_quantity_by_manager.js',
       'pos_restaurant_restiction_and_validation/static/src/app/session_close_by_manager.js',
       'pos_restaurant_restiction_and_validation/static/src/app/delete_by_manager.js',
+      'pos_restaurant_restiction_and_validation/static/src/app/single_ticket_tab_lock.js',
+      'pos_restaurant_restiction_and_validation/static/src/app/single_active_ticket.js',
       'pos_restaurant_restiction_and_validation/static/src/screens/popUps/deny_popUp.xml',
     ],
     'point_of_sale._assets': [

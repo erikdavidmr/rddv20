@@ -7,6 +7,10 @@
             <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form" />
             <field name="arch" type="xml">
                 <xpath expr="//block[@id='restaurant_section']" position="inside">
+                    <setting id="single_active_ticket_policy" string="Tickets activos por navegador"
+                        help="Un ticket activo evita ventas pendientes adicionales e incluye todas las pestañas de la misma caja en este navegador. Cobra o cancela antes de iniciar otra venta. Recarga el POS después de cambiar la opción.">
+                        <field name="pos_active_ticket_policy"/>
+                    </setting>
                     <setting id="enable_pos_restaurant_restiction"
                         help="Restringe borrado de líneas, cancelación de tickets y cierre de caja sin PIN o código temporal de gerente.">
                         <field name="is_pos_restaurant_restiction" />
@@ -64,5 +68,25 @@
                 </xpath>
             </field>
         </record>
+        <record id="pos_config_single_ticket_form" model="ir.ui.view">
+            <field name="name">pos.config.single.active.ticket</field>
+            <field name="model">pos.config</field>
+            <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//setting[@id='other_devices']" position="after">
+                    <setting id="single_active_ticket_config" string="Tickets activos por navegador"
+                        help="Configura un ticket o ilimitado. Un ticket incluye todas las pestañas de esta caja en el mismo navegador. Recarga el POS para aplicar el cambio.">
+                        <field name="active_ticket_policy"/>
+                    </setting>
+                </xpath>
+            </field>
+        </record>
+        <template id="pos_index_single_ticket_policy" inherit_id="point_of_sale.index">
+            <xpath expr="//head/script[@type='text/javascript'][1]" position="after">
+                <script type="text/javascript">
+                    odoo.single_ticket_policy = <t t-out="json.dumps(request.env['pos.config'].browse(pos_config_id).active_ticket_policy)"/>;
+                </script>
+            </xpath>
+        </template>
     </data>
 </odoo>
