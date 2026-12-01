@@ -1,308 +1,440 @@
 <!DOCTYPE html>
-
 <html lang="es">
-<head>
-<meta charset="utf-8"/>
-<title>Buscador y Calculadora de Precios y Granel para POS - Odoo 20</title>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-</head>
-<body style="font-family: 'Montserrat', 'Open Sans', Helvetica, Arial, sans-serif; color: #2d3748; background-color: #f7fafc; margin: 0; padding: 0;">
-<div class="container" style="max-width: 1100px; margin: 30px auto; padding: 20px;">
-<!-- HEADER / BANNER -->
-<div style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #3b82f6 100%); border-radius: 16px; padding: 45px 35px; color: #ffffff; box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2); text-align: center; margin-bottom: 35px;">
-<div style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); padding: 6px 18px; border-radius: 20px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">
-            Odoo 20.0 Enterprise &amp; Community
-        </div>
-<h1 style="font-size: 34px; font-weight: 800; margin: 0 0 15px 0; letter-spacing: -0.5px;">
-            POS Price Checker &amp; Bulk Calculator
-        </h1>
-<h2 style="font-size: 20px; font-weight: 400; margin: 0 auto; max-width: 800px; opacity: 0.95; line-height: 1.5;">
-            Buscador veloz de precios, calculadora bidireccional dinero/peso para venta a granel y conmutador inteligente de presentaciones (Granel vs. Paquete vs. Caja).
-        </h2>
-<div style="margin-top: 25px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
-<span style="background: #ffffff; color: #1e3a8a; font-weight: 700; padding: 6px 14px; border-radius: 8px; font-size: 13px;">✅ Cero bloqueos de Gerente</span>
-<span style="background: #ffffff; color: #1e3a8a; font-weight: 700; padding: 6px 14px; border-radius: 8px; font-size: 13px;">⚖️ Dinero ↔ Kilos/Gramos</span>
-<span style="background: #ffffff; color: #1e3a8a; font-weight: 700; padding: 6px 14px; border-radius: 8px; font-size: 13px;">⌨️ Atajo F4 Inmediato</span>
-<span style="background: #ffffff; color: #1e3a8a; font-weight: 700; padding: 6px 14px; border-radius: 8px; font-size: 13px;">🔄 Detección de Presentaciones</span>
-</div>
-</div>
-<section id="guia-tramos" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Guía actualizada: escalones, peso y presupuesto</h2>
-<p><strong>Versión validada: 20.0.1.1.1.</strong> La cantidad determina el tramo de precio, incluidos los umbrales heredados de otra lista. El precio de 1 kg no se utiliza como tarifa fija para todos los pesos.</p>
-<ol><li>Seleccione la tarifa base de efectivo en el POS y, para cotizar tarjeta, active <strong>Tarjeta (+2%)</strong> antes de abrir F4.</li><li>Busque el código del producto. Para granel introduzca kilos: <strong>0.250 = 250 g</strong>; para paquetes introduzca cantidades enteras.</li><li>Use el peso rápido o capture cantidad. F4 vuelve a consultar el tramo correspondiente y calcula los impuestos.</li><li>Si captura presupuesto, F4 busca la mayor cantidad vendible que cabe en él, incluso si un descuento por volumen cambia el tramo. Granel usa pasos de 1 g y paquetes unidades enteras.</li><li>Revise la cotización y pulse <strong>Agregar al Ticket</strong>. Verifique el total conjunto en el pedido; cerrar F4 sin agregar conserva el pedido.</li></ol>
-<h3>Presupuesto con salto de tramo: PALCOR</h3>
-<p>Durante la prueba temporal +5%, antes de 250 g la tarifa fue $143.66/kg; desde 250 g, $107.75/kg, antes de impuestos. Los resultados observados fueron:</p>
-<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Presupuesto</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Cantidad F4</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Total con impuestos</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Restante</th></tr>
-</thead>
-<tbody><tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">$29.09</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">0.187 kg / 187 g</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$29.01</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$0.08</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">$29.10</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">0.250 kg / 250 g</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$29.10</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$0.00</td></tr>
-</tbody>
-</table>
-</div><p>Con $29.09 no corresponde devolver 249 g: esa cantidad sigue en el tramo más caro. Con $29.10 se alcanza el umbral y cambia el precio. Los precios de esta demostración fueron restaurados al terminar.</p>
-</section>
-<section id="redondeo-conjunto" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Cómo interpretar el redondeo de F4 y del ticket</h2>
-<p>F4 cotiza <strong>un producto y una cantidad</strong>. El ticket calcula todas sus líneas juntas. Con redondeo global de impuestos, sumar importes ya redondeados de F4 puede diferir del total conjunto. En esta validación la diferencia fue de <strong>±$0.01</strong>; no es un límite universal para cualquier pedido.</p>
-<p>Ejemplo Regular efectivo original: base conjunta $561.47 + impuestos $44.92 = <strong>$606.39</strong>; las cuatro cotizaciones individuales suman $606.38. Después del aumento temporal: $589.54 + $47.16 = <strong>$636.70</strong>, mientras F4 suma $636.71.</p>
-<p><strong>En caja:</strong> comunique el total que muestra el ticket completo. Si el cliente compara con F4, explique que el impuesto se redondea sobre el conjunto. Revise la tarifa, cantidades y tramos si la diferencia requiere investigación; no agregue una línea manual para ajustar este centavo. F4 no muestra el total de todo el carrito ni su incremento marginal.</p>
-</section>
-<section id="pilotos-validados" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Ejemplo real: los cuatro pilotos en un ticket</h2>
-<p>Validación del 29 de noviembre de 2026, en MXN con impuestos: <strong>250 g de GOMLN granel, 3 paquetes GOMLN, 250 g de PALCOR granel y 3 paquetes PALCOR</strong>. Cada fila corresponde a un ticket de cuatro líneas. Suma F4 significa sumar las cuatro cotizaciones individuales; diferencia = ticket menos suma F4.</p>
-<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Precios</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Tarifa</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Suma F4</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Ticket conjunto</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Diferencia</th></tr>
-</thead>
-<tbody><tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Regular · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$606.38</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$606.39</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Regular · tarjeta +2%</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$618.52</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$618.53</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Mayoreo · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$620.97</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$620.97</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.00</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Mayoreo · tarjeta +2%</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$633.40</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$633.40</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.00</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">L1 PDVS · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$505.78</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$505.79</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Regular · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$636.71</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$636.70</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$-0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Regular · tarjeta +2%</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$649.43</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$649.43</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.00</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Mayoreo · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$652.04</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$652.03</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$-0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Mayoreo · tarjeta +2%</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$665.11</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$665.11</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.00</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">L1 PDVS · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$531.09</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$531.08</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$-0.01</td></tr>
-</tbody>
-</table>
-</div><p><strong>Los 10 totales coinciden con el cálculo fiscal conjunto de Odoo.</strong> En seis tickets hay un centavo de diferencia frente a la suma F4; en cuatro hay igualdad. Se revisaron 40 cotizaciones y subtotales. Las pruebas de tarjeta utilizaron el conmutador de tarifa; no se procesaron pagos ni operaciones de terminal.</p>
-<p><strong>El aumento del 5% fue temporal y ya se restauró.</strong> Se confirmaron los 30 tramos/reglas originales, catálogo y costos, con 260 comparaciones de precios y 20 consultas posteriores. No quedaron órdenes de prueba. Estos importes son ejemplos históricos de los pilotos, no precios vigentes garantizados.</p>
-</section>
-<!-- EL PROBLEMA VS LA SOLUCIÓN -->
-<div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-<h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            🎯 ¿Qué problema resuelve este módulo en mostrador?
-        </h3>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px;">
-<div style="background-color: #fff5f5; border-left: 4px solid #e53e3e; padding: 18px; border-radius: 8px;">
-<h4 style="color: #c53030; margin: 0 0 10px 0; font-size: 16px; font-weight: 700;">❌ El problema habitual en la TPV:</h4>
-<ul style="margin: 0; padding-left: 20px; color: #4a5568; font-size: 14px; line-height: 1.6;">
-<li>Un cliente pregunta el precio de un artículo o si le alcanza con $50 pesos.</li>
-<li>El cajero agrega el producto a la orden para ver el precio o calcula a mano en una calculadora externa.</li>
-<li>Si el cliente decide no comprarlo, el cajero intenta eliminar la línea y el sistema <strong>bloquea la caja pidiendo PIN de Gerente / OTP</strong>.</li>
-<li>Fricción, filas lentas y llamadas constantes al supervisor en el mostrador.</li>
-</ul>
-</div>
-<div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 18px; border-radius: 8px;">
-<h4 style="color: #15803d; margin: 0 0 10px 0; font-size: 16px; font-weight: 700;">✅ La solución con este módulo:</h4>
-<ul style="margin: 0; padding-left: 20px; color: #4a5568; font-size: 14px; line-height: 1.6;">
-<li>El cajero abre la <strong>Calculadora (F4)</strong> sin alterar el ticket de venta.</li>
-<li>Escanea el código o busca el producto: ve su cotización individual con los impuestos aplicables.</li>
-<li>Calcula de inmediato cuánto peso equivale a un presupuesto en pesos ($50) o cuántas piezas caben.</li>
-<li>Si no compra, presiona <strong>Esc</strong> y se cierra limpiamente <strong>sin requerir autorización ni dejar rastro</strong>. Si compra, presiona <strong>Enter</strong> y se agrega la cantidad cotizada al ticket.</li>
-</ul>
-</div>
-</div>
-</div>
-<!-- ALCANCES Y CAPACIDADES -->
-<div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-<h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            📌 Alcances y Características Clave
-        </h3>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 15px;">
-<div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
-<div style="font-size: 26px; margin-bottom: 8px;">🔍</div>
-<h4 style="font-size: 16px; font-weight: 700; margin: 0 0 6px 0; color: #2d3748;">Búsqueda Instantánea</h4>
-<p style="font-size: 13.5px; color: #718096; margin: 0; line-height: 1.5;">Búsqueda por código de barras, código interno (SKU) o nombre con coincidencia inmediata.</p>
-</div>
-<div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
-<div style="font-size: 26px; margin-bottom: 8px;">⚖️</div>
-<h4 style="font-size: 16px; font-weight: 700; margin: 0 0 6px 0; color: #2d3748;">Venta a Granel Bidireccional</h4>
-<p style="font-size: 13.5px; color: #718096; margin: 0; line-height: 1.5;">Ingresa dinero ($) y calcula gramos/kilos. O ingresa peso y calcula dinero con impuestos incluidos.</p>
-</div>
-<div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
-<div style="font-size: 26px; margin-bottom: 8px;">📦</div>
-<h4 style="font-size: 16px; font-weight: 700; margin: 0 0 6px 0; color: #2d3748;">Cálculo de Paquetes y Cajas</h4>
-<p style="font-size: 13.5px; color: #718096; margin: 0; line-height: 1.5;">Indica cuántas piezas completas alcanza un presupuesto y el cambio exacto sobrante.</p>
-</div>
-<div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
-<div style="font-size: 26px; margin-bottom: 8px;">🔄</div>
-<h4 style="font-size: 16px; font-weight: 700; margin: 0 0 6px 0; color: #2d3748;">Presentaciones Hermanas</h4>
-<p style="font-size: 13.5px; color: #718096; margin: 0; line-height: 1.5;">Detecta si el producto existe a granel, paquete o caja y permite conmutar con un solo clic.</p>
-</div>
-<div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
-<div style="font-size: 26px; margin-bottom: 8px;">⚡</div>
-<h4 style="font-size: 16px; font-weight: 700; margin: 0 0 6px 0; color: #2d3748;">Botones Rápidos de Peso</h4>
-<p style="font-size: 13.5px; color: #718096; margin: 0; line-height: 1.5;">Chips de un solo toque: 100g, 250g, 500g y 1 Kg para despachos ultrarrápidos.</p>
-</div>
-<div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px;">
-<div style="font-size: 26px; margin-bottom: 8px;">🛒</div>
-<h4 style="font-size: 16px; font-weight: 700; margin: 0 0 6px 0; color: #2d3748;">Inserción Directa</h4>
-<p style="font-size: 13.5px; color: #718096; margin: 0; line-height: 1.5;">Inserta en la orden activa con la cantidad exacta calculada sin pedir confirmación de báscula redundante.</p>
-</div>
-</div>
-</div>
-<!-- MANUAL DE USO PASO A PASO -->
-<div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-<h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            📖 Manual de Uso Paso a Paso
-        </h3>
-<!-- Paso 1 -->
-<div style="display: flex; gap: 18px; margin-bottom: 22px; align-items: flex-start;">
-<div style="background: #2563eb; color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">1</div>
-<div>
-<h4 style="margin: 0 0 6px 0; font-size: 17px; font-weight: 700; color: #1e293b;">Abrir la Calculadora</h4>
-<p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.5;">
-                    En cualquier momento dentro de la pantalla de venta del TPV:
-                    <br/>• Presiona la tecla <strong>F4</strong> en tu teclado, o
-                    <br/>• Haz clic en el botón <strong>"Calculadora (F4)"</strong> ubicado en la barra superior junto al menú de órdenes.
-                </p>
-</div>
-</div>
-<!-- Paso 2 -->
-<div style="display: flex; gap: 18px; margin-bottom: 22px; align-items: flex-start;">
-<div style="background: #2563eb; color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">2</div>
-<div>
-<h4 style="margin: 0 0 6px 0; font-size: 17px; font-weight: 700; color: #1e293b;">Buscar o Escanear el Producto</h4>
-<p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.5;">
-                    El cursor se posiciona automáticamente en el campo de búsqueda.
-                    <br/>• Puedes <strong>escanear directamente con la pistola de códigos de barras</strong>, o
-                    <br/>• Escribir las primeras letras del nombre o código interno del producto.
-                    <br/>• Al seleccionar el producto, se despliega su ficha con precio unitario con impuestos (IVA e IEPS) y sus presentaciones alternativas.
-                </p>
-</div>
-</div>
-<!-- Paso 3 -->
-<div style="display: flex; gap: 18px; margin-bottom: 22px; align-items: flex-start;">
-<div style="background: #2563eb; color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">3</div>
-<div>
-<h4 style="margin: 0 0 6px 0; font-size: 17px; font-weight: 700; color: #1e293b;">Realizar el Cálculo Deseado</h4>
-<p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.5;">
-                    Tienes dos columnas interactuando en tiempo real:
-                    <br/>• <strong>Por Dinero:</strong> Escribe cuánto quiere gastar el cliente (ej. <code>50</code>). El sistema calcula los kilos/gramos exactos que corresponden a ese dinero.
-                    <br/>• <strong>Por Peso / Cantidad:</strong> Escribe los kilos (ej. <code>0.250</code>) o usa los botones rápidos <code>[ 100g ]</code> <code>[ 250g ]</code> <code>[ 500g ]</code> <code>[ 1 Kg ]</code> para obtener el precio total a cobrar.
-                </p>
-</div>
-</div>
-<!-- Paso 4 -->
-<div style="display: flex; gap: 18px; margin-bottom: 22px; align-items: flex-start;">
-<div style="background: #2563eb; color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">4</div>
-<div>
-<h4 style="margin: 0 0 6px 0; font-size: 17px; font-weight: 700; color: #1e293b;">Conmutar de Presentación si es Necesario</h4>
-<p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.5;">
-                    Si el cliente pregunta: <em>"¿Cuánto sale llevarme mejor el paquete cerrado o la caja?"</em>, pulsa la píldora correspondiente en la sección de <strong>"Otras presentaciones disponibles"</strong>. La calculadora cambiará automáticamente a ese producto y actualizará los cálculos.
-                </p>
-</div>
-</div>
-<!-- Paso 5 -->
-<div style="display: flex; gap: 18px; align-items: flex-start;">
-<div style="background: #2563eb; color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0;">5</div>
-<div>
-<h4 style="margin: 0 0 6px 0; font-size: 17px; font-weight: 700; color: #1e293b;">Acción Final: Agregar al Ticket o Cerrar</h4>
-<p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.5;">
-                    • <strong>Si el cliente compra:</strong> Haz clic en el botón verde <strong>"Agregar al Ticket (Enter)"</strong> o presiona la tecla <strong>Enter</strong>. El producto se agregará con el peso o cantidad calculada.
-                    <br/>• <strong>Si el cliente solo consultó:</strong> Haz clic en <strong>"Cerrar (Esc)"</strong> o presiona la tecla <strong>Esc</strong>. La ventana se cerrará sin modificar el pedido ni solicitar PIN.
-                </p>
-</div>
-</div>
-</div>
-<!-- EJEMPLOS PRÁCTICOS -->
-<div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-<h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            💡 Ejemplos Prácticos de Mostrador
-        </h3>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px;">
-<div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px;">
-<span style="background: #dbeafe; color: #1e40af; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">Ejemplo 1</span>
-<h4 style="margin: 8px 0; font-size: 16px; color: #0f172a;">Cliente pide: "Dame $50 pesos de Bocadín a granel"</h4>
-<p style="font-size: 13.5px; color: #334155; margin: 0 0 10px 0; line-height: 1.5;">
-                    • Ejemplo ilustrativo de tarifa plana: el producto cuesta $254.15 el kilo con impuestos.<br/>
-                    • El cajero escribe <code>50</code> en Presupuesto; con pasos de 1 g se elige una cantidad que no rebase ese importe.<br/>
-                    • El sistema muestra: <strong>Equivale a: 0.196 Kg (196 gramos) = $49.81 MXN</strong>.<br/>
-                    • Presiona <strong>Enter</strong> y la línea entra al ticket lista para cobrar.
-                </p>
-</div>
-<div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px;">
-<span style="background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">Ejemplo 2</span>
-<h4 style="margin: 8px 0; font-size: 16px; color: #0f172a;">Cliente pregunta: "¿Cuánto es de 250g de gomitas?"</h4>
-<p style="font-size: 13.5px; color: #334155; margin: 0 0 10px 0; line-height: 1.5;">
-                    • El cajero busca "Gomitas" y pulsa el botón rápido <code>[ 250g ]</code>.<br/>
-                    • El sistema muestra de inmediato: <strong>Cotización individual ilustrativa: $45.00 MXN</strong>.<br/>
-                    • El cliente confirma y se añade con 1 clic al ticket.
-                </p>
-</div>
-<div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px;">
-<span style="background: #e0e7ff; color: #3730a3; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">Ejemplo 3</span>
-<h4 style="margin: 8px 0; font-size: 16px; color: #0f172a;">Cliente con $100 de presupuesto para paquetes</h4>
-<p style="font-size: 13.5px; color: #334155; margin: 0 0 10px 0; line-height: 1.5;">
-                    • El paquete cuesta $59.63 MXN.<br/>
-                    • Al poner <code>100</code> en presupuesto, indica:<br/>
-<strong>"Alcanza para: 1 paquete ($59.63 MXN) | Sobran $40.37 de cambio"</strong>.
-                </p>
-</div>
-<div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px;">
-<span style="background: #fee2e2; color: #991b1b; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">Ejemplo 4</span>
-<h4 style="margin: 8px 0; font-size: 16px; color: #0f172a;">Cliente solo tenía duda y no compra</h4>
-<p style="font-size: 13.5px; color: #334155; margin: 0 0 10px 0; line-height: 1.5;">
-                    • El cajero consulta el precio en el popup.<br/>
-                    • El cliente dice "después lo llevo".<br/>
-                    • El cajero pulsa <strong>Esc</strong>.<br/>
-                    • <strong>La orden queda limpia, cero líneas eliminadas y sin requerir PIN de gerente.</strong>
-</p>
-</div>
-</div>
-</div>
-<!-- CONFIGURACIÓN -->
-<div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-<h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            ⚙️ Configuración del Módulo
-        </h3>
-<p style="font-size: 14.5px; color: #4b5563; line-height: 1.6;">
-            El módulo funciona <strong>Plug &amp; Play</strong> de manera inmediata al instalarse, pero aprovecha la configuración estándar de Odoo:
-        </p>
-<div style="display: flex; flex-direction: column; gap: 14px; margin-top: 15px;">
-<div style="background: #f8fafc; padding: 15px; border-radius: 8px; border-left: 3px solid #3b82f6;">
-<strong style="color: #1e3a8a;">1. Productos Disponibles en TPV:</strong>
-<p style="margin: 5px 0 0 0; font-size: 13.5px; color: #475569;">
-                    Asegúrate de que los productos que deseas consultar tengan marcada la casilla <em>"Disponible en TPV" (available_in_pos)</em> en su ficha de producto.
-                </p>
-</div>
-<div style="background: #f8fafc; padding: 15px; border-radius: 8px; border-left: 3px solid #3b82f6;">
-<strong style="color: #1e3a8a;">2. Identificación de Productos a Granel / Pesables:</strong>
-<p style="margin: 5px 0 0 0; font-size: 13.5px; color: #475569;">
-                    El sistema detecta automáticamente que un producto es de peso si tiene marcada la casilla <em>"Pesar con báscula" (to_weight)</em>, si su unidad de medida contiene <em>"Kg", "Kilo", "Gramo", "Gr"</em>, o si en su nombre se incluye la palabra <em>"Granel"</em>.
-                </p>
-</div>
-<div style="background: #f8fafc; padding: 15px; border-radius: 8px; border-left: 3px solid #3b82f6;">
-<strong style="color: #1e3a8a;">3. Tarifas y Listas de Precios:</strong>
-<p style="margin: 5px 0 0 0; font-size: 13.5px; color: #475569;">
-                    La calculadora respeta la tarifa o lista de precios activa en la sesión o en la orden actual del Punto de Venta. Si el cliente tiene tarifa de mayoreo asignada, los cálculos de precio se adaptarán automáticamente a esa tarifa.
-                </p>
-</div>
-</div>
-</div>
-<!-- PERMISOS Y SEGURIDAD -->
-<div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-<h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            🔒 Permisos y Seguridad
-        </h3>
-<div style="overflow-x:auto"><table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-<thead>
-<tr style="background: #edf2f7; text-align: left;">
-<th style="padding: 12px; border-radius: 6px 0 0 0; color: #2d3748;">Rol / Grupo</th>
-<th style="padding: 12px; color: #2d3748;">Acceso a la Calculadora (F4)</th>
-<th style="padding: 12px; border-radius: 0 6px 0 0; color: #2d3748;">Impacto de Seguridad</th>
-</tr>
-</thead>
-<tbody>
-<tr style="border-bottom: 1px solid #e2e8f0;">
-<td style="padding: 12px; font-weight: 700; color: #1e40af;">Usuario de TPV (Cajero)</td>
-<td style="padding: 12px; color: #15803d; font-weight: 600;">✅ Totalmente permitido</td>
-<td style="padding: 12px; color: #4b5563;">Puede consultar precios, calcular y despachar a granel sin necesidad de solicitar PIN de gerente ni anular líneas.</td>
-</tr>
-<tr style="border-bottom: 1px solid #e2e8f0;">
-<td style="padding: 12px; font-weight: 700; color: #1e40af;">Administrador de TPV (Gerente)</td>
-<td style="padding: 12px; color: #15803d; font-weight: 600;">✅ Totalmente permitido</td>
-<td style="padding: 12px; color: #4b5563;">Mantiene intacto el control de PIN de anulación de líneas reales en el ticket; se reduce drásticamente las llamadas por consultas falsas.</td>
-</tr>
-</tbody>
-</table></div>
-</div>
-<!-- SOPORTE Y CONTACTO -->
-<div style="background: #ffffff; border-radius: 12px; padding: 30px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-<h3 style="font-size: 20px; font-weight: 700; color: #1e293b; margin: 0 0 10px 0;">¿Necesitas soporte, consultoría o personalización?</h3>
-<p style="font-size: 14px; color: #64748b; margin: 0 0 15px 0;">Módulo desarrollado e integrado a medida para la operación de tiendas de mayoreo y venta a granel en Odoo 20.</p>
-<div style="display: inline-block; background: #eff6ff; padding: 10px 24px; border-radius: 30px; border: 1px solid #bfdbfe;">
-<a href="mailto:david.2964.erls@gmail.com" style="color: #2563eb; text-decoration: none; font-weight: 700; font-size: 15px;">
-                ✉️ david.2964.erls@gmail.com
-            </a>
-</div>
-</div>
-</div>
-</body>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Calculadora F4: precios, granel y presupuesto · Sayrax
+  </title>
+  <style>
+   *{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#243449;font:16px/1.65 system-ui,-apple-system,Segoe UI,Arial,sans-serif}.guide{max-width:1120px;margin:auto;padding:24px}header{padding:36px;border-radius:16px;background:#173b64;color:white;margin-bottom:20px}h1{font-size:32px;line-height:1.2;margin:8px 0 16px}h2{font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px}h3{font-size:19px;margin-top:24px}section{background:white;padding:28px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0}nav{display:flex;gap:10px;flex-wrap:wrap}nav a{background:white;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64}li{margin:7px 0}code{overflow-wrap:anywhere;background:#edf2f8;padding:2px 5px;border-radius:4px}.note{background:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0}.limit{background:#fff7e7;border-left:4px solid #bc8627;padding:16px;margin:16px 0}figure{margin:24px 0;background:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px}figure img{display:block;width:100%;height:auto;border-radius:6px}figcaption{font-size:14px;color:#4b5f77;margin-top:12px}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top}th{background:#edf2f8}footer{padding:24px;color:#526982;font-size:14px}@media(max-width:600px){.guide{padding:12px}header,section{padding:20px}h1{font-size:27px}h2{font-size:22px}figure{padding:6px}}
+  </style>
+ </head>
+ <body>
+  <main class="guide">
+   <header>
+    <p>
+     Sayrax · Odoo 20 · Guía de configuración y uso
+    </p>
+    <h1>
+     Calculadora F4: precios, granel y presupuesto
+    </h1>
+    <p>
+     Consulta sin alterar el ticket y agrega la cantidad solo cuando el cliente confirme.
+    </p>
+    <p>
+     Versión documentada:
+     <strong>
+      20.0.1.1.1
+     </strong>
+     · Capturas reales de la instancia piloto
+    </p>
+   </header>
+   <nav aria-label="Contenido">
+    <a href="#alcance">
+     Qué puedes hacer
+    </a>
+    <a href="#configuracion">
+     Preparar productos y precios
+    </a>
+    <a href="#cantidad">
+     Consultar por peso o cantidad
+    </a>
+    <a href="#presupuesto">
+     Consultar por presupuesto
+    </a>
+    <a href="#presentaciones">
+     Presentaciones y confirmación
+    </a>
+    <a href="#redondeo">
+     Cómo leer el total del pedido
+    </a>
+    <a href="#ayuda">
+     Si algo no coincide
+    </a>
+   </nav>
+   <section id="alcance">
+    <h2>
+     Qué puedes hacer
+    </h2>
+    <ul>
+     <li>
+      Buscar por nombre, referencia o código de barras.
+     </li>
+     <li>
+      Consultar sin agregar ni quitar líneas del pedido.
+     </li>
+     <li>
+      Calcular el importe de kilos, gramos o paquetes.
+     </li>
+     <li>
+      Encontrar la mayor cantidad vendible que cabe en un presupuesto.
+     </li>
+     <li>
+      Consultar pesos rápidos y cambiar entre presentaciones relacionadas.
+     </li>
+     <li>
+      Aplicar la lista activa, los tramos por cantidad y los impuestos del cálculo.
+     </li>
+     <li>
+      Agregar al ticket el producto y la cantidad calculados.
+     </li>
+    </ul>
+   </section>
+   <section id="configuracion">
+    <h2>
+     Preparar productos y precios
+    </h2>
+    <ol>
+     <li>
+      Comprueba que el producto sea vendible y esté disponible en el POS.
+     </li>
+     <li>
+      Para granel utiliza una unidad coherente con el precio: si vendes por kilogramo,
+      <strong>
+       0.250 significa 250 g
+      </strong>
+      . Revisa el indicador de venta por peso y las unidades de medida.
+     </li>
+     <li>
+      Configura las listas y sus tramos, incluidos los mínimos fraccionarios. El precio capturado en el tramo es unitario antes de impuestos.
+     </li>
+     <li>
+      Revisa impuestos y posición fiscal cuando corresponda. Valida un caso antes de ofrecer precios al público.
+     </li>
+     <li>
+      Para cambiar entre presentaciones usa productos con referencias y nombres consistentes. Si no aparecen como relacionados, puedes buscarlos individualmente.
+     </li>
+     <li>
+      Recarga el POS después de actualizar productos, reglas o configuración. F4 necesita comunicación con Odoo para consultar y recalcular.
+     </li>
+    </ol>
+    <figure>
+     <img alt="1. Ficha de un producto piloto a granel: revisa unidad de medida, impuestos y disponibilidad para el POS." loading="lazy" src="captures/01_ficha_producto.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      1. Ficha de un producto piloto a granel: revisa unidad de medida, impuestos y disponibilidad para el POS.
+     </figcaption>
+    </figure>
+    <div class="note">
+     El módulo no añade una pantalla de ajustes propia: utiliza los productos, unidades, impuestos y listas existentes. No cambia los permisos de la caja.
+    </div>
+   </section>
+   <section id="cantidad">
+    <h2>
+     Consultar por peso o cantidad
+    </h2>
+    <ol>
+     <li>
+      Selecciona primero la tarifa del cliente: efectivo o tarjeta.
+     </li>
+     <li>
+      Pulsa
+      <strong>
+       Calculadora (F4)
+      </strong>
+      en la barra superior o la tecla F4.
+     </li>
+     <li>
+      Escanea el código o escribe la referencia/nombre y selecciona el producto.
+     </li>
+     <li>
+      Introduce kilos o unidades. Puedes usar los accesos rápidos de
+      <strong>
+       100 g, 250 g, 500 g y 1 kg
+      </strong>
+      .
+     </li>
+     <li>
+      Espera a que termine el cálculo y revisa el importe con impuestos.
+     </li>
+    </ol>
+    <figure>
+     <img alt="2. Consulta de 250 g: F4 busca el tramo correspondiente a 0.250 kg, no una tarifa fija tomada de 1 kg." loading="lazy" src="captures/02_peso_y_tramos.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      2. Consulta de 250 g: F4 busca el tramo correspondiente a 0.250 kg, no una tarifa fija tomada de 1 kg.
+     </figcaption>
+    </figure>
+    <div class="table-scroll">
+     <table>
+      <thead>
+       <tr>
+        <th scope="col">
+         Entrada
+        </th>
+        <th scope="col">
+         Interpretación
+        </th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td>
+         0.100 kg
+        </td>
+        <td>
+         100 gramos
+        </td>
+       </tr>
+       <tr>
+        <td>
+         0.250 kg
+        </td>
+        <td>
+         250 gramos
+        </td>
+       </tr>
+       <tr>
+        <td>
+         1.000 kg
+        </td>
+        <td>
+         Un kilogramo
+        </td>
+       </tr>
+       <tr>
+        <td>
+         3 unidades en un paquete
+        </td>
+        <td>
+         Tres paquetes de esa presentación
+        </td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+    <p>
+     La versión validada vende granel en pasos de 1 g y paquetes en unidades enteras; no redondea la cantidad hacia arriba para exceder lo solicitado.
+    </p>
+   </section>
+   <section id="presupuesto">
+    <h2>
+     Consultar por presupuesto
+    </h2>
+    <ol>
+     <li>
+      Busca el producto y escribe cuánto quiere gastar el cliente en el campo de dinero.
+     </li>
+     <li>
+      F4 busca la mayor cantidad vendible cuyo total cotizado no rebase ese presupuesto.
+     </li>
+     <li>
+      Revisa el total y el restante. El sobrante es presupuesto no utilizado; no es un pago ni cambio registrado en caja.
+     </li>
+    </ol>
+    <figure>
+     <img alt="3. Consulta por presupuesto: compara la cantidad obtenida, el total y el restante antes de agregar." loading="lazy" src="captures/03_presupuesto.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      3. Consulta por presupuesto: compara la cantidad obtenida, el total y el restante antes de agregar.
+     </figcaption>
+    </figure>
+    <h3>
+     Un descuento por cantidad puede cambiar mucho el peso
+    </h3>
+    <p>
+     Durante la prueba temporal +5% de PALCOR, antes de 250 g regía $143.66/kg y desde 250 g, $107.75/kg, antes de impuestos:
+    </p>
+    <div class="table-scroll">
+     <table>
+      <thead>
+       <tr>
+        <th scope="col">
+         Presupuesto
+        </th>
+        <th scope="col">
+         Resultado F4
+        </th>
+        <th scope="col">
+         Importe
+        </th>
+        <th scope="col">
+         Restante
+        </th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td>
+         $29.09
+        </td>
+        <td>
+         187 g
+        </td>
+        <td>
+         $29.01
+        </td>
+        <td>
+         $0.08
+        </td>
+       </tr>
+       <tr>
+        <td>
+         $29.10
+        </td>
+        <td>
+         250 g
+        </td>
+        <td>
+         $29.10
+        </td>
+        <td>
+         $0.00
+        </td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+    <p>
+     Con $29.09 no correspondían 249 g: esa cantidad seguía en el tramo más caro. Son valores históricos de la prueba; los precios se restauraron después.
+    </p>
+   </section>
+   <section id="presentaciones">
+    <h2>
+     Presentaciones y confirmación
+    </h2>
+    <p>
+     Las opciones de otras presentaciones cambian al producto correspondiente y vuelven a calcular. Un paquete y un producto a granel pueden tener unidades y tramos diferentes: no interpretes la cantidad como si siguiera siendo el mismo artículo.
+    </p>
+    <figure>
+     <img alt="4. Consulta de la presentación paquete: verifica el producto y la unidad seleccionados." loading="lazy" src="captures/04_presentaciones.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      4. Consulta de la presentación paquete: verifica el producto y la unidad seleccionados.
+     </figcaption>
+    </figure>
+    <p>
+     Si el cliente compra, pulsa
+     <strong>
+      Agregar al Ticket
+     </strong>
+     o usa Enter cuando el diálogo lo permita. Si solo consultó, pulsa
+     <strong>
+      Cerrar / Esc
+     </strong>
+     ; la consulta no requiere eliminar líneas del pedido.
+    </p>
+    <figure>
+     <img alt="5. El producto agregado desde F4 aparece con la cantidad calculada en el ticket." loading="lazy" src="captures/05_ticket.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      5. El producto agregado desde F4 aparece con la cantidad calculada en el ticket.
+     </figcaption>
+    </figure>
+   </section>
+   <section id="redondeo">
+    <h2>
+     Cómo leer el total del pedido
+    </h2>
+    <p>
+     F4 cotiza un producto y una cantidad de forma independiente. Con redondeo global, el ticket agrega las bases e impuestos de todas sus líneas antes de cerrar el total.
+    </p>
+    <div class="table-scroll">
+     <table>
+      <thead>
+       <tr>
+        <th scope="col">
+         Regular: cuatro pilotos
+        </th>
+        <th scope="col">
+         Suma de F4
+        </th>
+        <th scope="col">
+         Ticket conjunto
+        </th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td>
+         Precios originales, efectivo
+        </td>
+        <td>
+         $606.38
+        </td>
+        <td>
+         $606.39
+        </td>
+       </tr>
+       <tr>
+        <td>
+         Precios originales, tarjeta
+        </td>
+        <td>
+         $618.52
+        </td>
+        <td>
+         $618.53
+        </td>
+       </tr>
+       <tr>
+        <td>
+         +5% temporal, efectivo
+        </td>
+        <td>
+         $636.71
+        </td>
+        <td>
+         $636.70
+        </td>
+       </tr>
+       <tr>
+        <td>
+         +5% temporal, tarjeta
+        </td>
+        <td>
+         $649.43
+        </td>
+        <td>
+         $649.43
+        </td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+    <div class="note">
+     Para cobrar o comunicar el importe de la compra completa, usa el total del ticket. En la validación hubo diferencias de ±$0.01 entre el conjunto y la suma de cotizaciones individuales; ese centavo no es un límite universal para cualquier pedido. F4 no calcula el presupuesto restante de todo el carrito.
+    </div>
+   </section>
+   <section id="ayuda">
+    <h2>
+     Si algo no coincide
+    </h2>
+    <ul>
+     <li>
+      <strong>
+       No encuentro el producto:
+      </strong>
+      revisa que esté vendible, disponible en POS y dentro de la compañía y permisos del usuario.
+     </li>
+     <li>
+      <strong>
+       La cantidad parece incorrecta:
+      </strong>
+      confirma kilos frente a gramos y si seleccionaste granel o paquete.
+     </li>
+     <li>
+      <strong>
+       No cambia el tramo:
+      </strong>
+      revisa mínimo, lista activa, lista heredada y vigencia de la regla; recarga el POS después de actualizar.
+     </li>
+     <li>
+      <strong>
+       No alcanza con el presupuesto:
+      </strong>
+      puede quedar dinero sin utilizar por el paso mínimo vendible. Un salto de tramo también puede cambiar la cantidad de forma brusca.
+     </li>
+     <li>
+      <strong>
+       Error de conexión:
+      </strong>
+      espera y vuelve a consultar; no agregues suponiendo que el último importe corresponde a una entrada aún pendiente de cálculo.
+     </li>
+    </ul>
+   </section>
+   <footer>
+    Guía revisada el 30 de noviembre de 2026. Las imágenes muestran productos piloto y pueden variar según permisos, compañía y configuración.
+    <a href="https://sayrax.com">
+     sayrax.com
+    </a>
+   </footer>
+  </main>
+ </body>
 </html>

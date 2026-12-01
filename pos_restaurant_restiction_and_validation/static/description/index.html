@@ -1,252 +1,297 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
-    <meta charset="utf-8">
-    <title>Seguridad POS: Autorización por PIN y Código Remoto OTP - Odoo 20</title>
-</head>
-<body style="font-family: 'Montserrat', 'Open Sans', Helvetica, Arial, sans-serif; color: #2d3748; background-color: #f7fafc; margin: 0; padding: 0;">
-
-<div class="container" style="max-width: 1100px; margin: 30px auto; padding: 20px;">
-
-    <!-- HEADER / BANNER -->
-    <div style="background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #475569 100%); border-radius: 16px; padding: 45px 35px; color: #ffffff; box-shadow: 0 10px 25px rgba(30, 41, 59, 0.25); text-align: center; margin-bottom: 35px;">
-        <div style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); padding: 6px 18px; border-radius: 20px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">
-            Odoo 20.0 Enterprise & Community
-        </div>
-        <h1 style="font-size: 34px; font-weight: 800; margin: 0 0 15px 0; letter-spacing: -0.5px;">
-            POS Security Restrictions & Remote OTP Authorization
-        </h1>
-        <h2 style="font-size: 19px; font-weight: 400; margin: 0 auto; max-width: 850px; opacity: 0.95; line-height: 1.5;">
-            Control total de mermas y auditoría en caja: Restricción de borrado de líneas, cancelación de tickets y cierre de sesión con soporte híbrido de <strong>PIN presencial directo</strong> y <strong>Código dinámico de un solo uso (OTP) por correo</strong>.
-        </h2>
-        <div style="margin-top: 25px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
-            <span style="background: #ffffff; color: #1e293b; font-weight: 700; padding: 6px 14px; border-radius: 8px; font-size: 13px;">🔒 Cero Exposición de Gerentes</span>
-            <span style="background: #ffffff; color: #1e293b; font-weight: 700; padding: 6px 14px; border-radius: 8px; font-size: 13px;">📧 OTP Remoto Automático</span>
-            <span style="background: #ffffff; color: #1e293b; font-weight: 700; padding: 6px 14px; border-radius: 8px; font-size: 13px;">💰 Resumen de Arqueo en Cierre</span>
-            <span style="background: #ffffff; color: #1e293b; font-weight: 700; padding: 6px 14px; border-radius: 8px; font-size: 13px;">⚡ Quema Automática de Códigos</span>
-            <span style="background: #ffffff; color: #1e293b; font-weight: 700; padding: 6px 14px; border-radius: 8px; font-size: 13px;">📋 Bitácora de Auditoría 100%</span>
-        </div>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Autorizaciones de gerencia: PIN y código remoto · Sayrax
+  </title>
+  <style>
+   *{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#243449;font:16px/1.65 system-ui,-apple-system,Segoe UI,Arial,sans-serif}.guide{max-width:1120px;margin:auto;padding:24px}header{padding:36px;border-radius:16px;background:#173b64;color:white;margin-bottom:20px}h1{font-size:32px;line-height:1.2;margin:8px 0 16px}h2{font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px}h3{font-size:19px;margin-top:24px}section{background:white;padding:28px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0}nav{display:flex;gap:10px;flex-wrap:wrap}nav a{background:white;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64}li{margin:7px 0}code{overflow-wrap:anywhere;background:#edf2f8;padding:2px 5px;border-radius:4px}.note{background:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0}.limit{background:#fff7e7;border-left:4px solid #bc8627;padding:16px;margin:16px 0}figure{margin:24px 0;background:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px}figure img{display:block;width:100%;height:auto;border-radius:6px}figcaption{font-size:14px;color:#4b5f77;margin-top:12px}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top}th{background:#edf2f8}footer{padding:24px;color:#526982;font-size:14px}@media(max-width:600px){.guide{padding:12px}header,section{padding:20px}h1{font-size:27px}h2{font-size:22px}figure{padding:6px}}
+  </style>
+ </head>
+ <body>
+  <main class="guide">
+   <header>
+    <p>
+     Sayrax · Odoo 20 · Guía de configuración y uso
+    </p>
+    <h1>
+     Autorizaciones de gerencia: PIN y código remoto
+    </h1>
+    <p>
+     Configura los controles de cada caja y conoce cómo pedir autorización sin compartir credenciales permanentes.
+    </p>
+    <p>
+     Versión documentada:
+     <strong>
+      20.0.1.2.0
+     </strong>
+     · Capturas reales de la instancia piloto
+    </p>
+   </header>
+   <nav aria-label="Contenido">
+    <a href="#alcance">
+     Qué protege y qué registra
+    </a>
+    <a href="#configuracion">
+     Configurar una caja
+    </a>
+    <a href="#pin">
+     Usar un PIN presencial
+    </a>
+    <a href="#otp">
+     Pedir un código remoto por correo
+    </a>
+    <a href="#cierre">
+     Cerrar con arqueo y revisar la auditoría
+    </a>
+    <a href="#limites">
+     Alcances y dudas frecuentes
+    </a>
+   </nav>
+   <section id="alcance">
+    <h2>
+     Qué protege y qué registra
+    </h2>
+    <p>
+     El módulo incorpora controles para borrar una línea mediante el flujo de eliminación del POS, cancelar un ticket completo y autorizar el cierre de caja. Cada control se configura por caja.
+    </p>
+    <p>
+     La autorización puede realizarse con un
+     <strong>
+      PIN de gerente
+     </strong>
+     o con un
+     <strong>
+      código temporal de un solo uso por correo
+     </strong>
+     . Los registros de Manager Approval relacionan sesión, acción, cajero y gerente cuando están disponibles, y distinguen la vía OTP.
+    </p>
+    <div class="limit">
+     WhatsApp aparece en los campos de configuración, pero esta versión solo tiene un punto de extensión para ese canal: no implementa el envío real de mensajes. Para un flujo operativo utiliza correo y valida su entrega. No debe anunciarse Email + WhatsApp como doble entrega garantizada.
     </div>
-
-    <!-- EL PROBLEMA VS LA SOLUCIÓN -->
-    <div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-        <h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            🎯 ¿Qué vulnerabilidades resuelve este módulo en mostrador?
-        </h3>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-            <div style="background-color: #fff5f5; border-left: 4px solid #e53e3e; padding: 20px; border-radius: 8px;">
-                <h4 style="color: #c53030; margin: 0 0 10px 0; font-size: 16px; font-weight: 700;">❌ Riesgos habituales en puntos de venta tradicionales:</h4>
-                <ul style="margin: 0; padding-left: 20px; color: #4a5568; font-size: 14px; line-height: 1.6;">
-                    <li><strong>Vulnerabilidad de suplantación:</strong> Las ventanas de autorización muestran un desplegable con los nombres de todos los gerentes, incitando a probar contraseñas o adivinar PINs.</li>
-                    <li><strong>Dependencia física:</strong> Si el gerente de sucursal está en bodega, en otra tienda o ausente, la caja se paraliza cuando se requiere una anulación justificada.</li>
-                    <li><strong>Cierres a ciegas:</strong> Se cierran cajas con diferencias o descuadres monetarios sin que el supervisor o dueño conozca el monto de la discrepancia previa al cierre.</li>
-                    <li><strong>Reutilización de claves:</strong> Se comparten PINs estáticos entre cajeros que nunca caducan.</li>
-                </ul>
-            </div>
-            <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 20px; border-radius: 8px;">
-                <h4 style="color: #15803d; margin: 0 0 10px 0; font-size: 16px; font-weight: 700;">✅ Seguridad activa con este módulo:</h4>
-                <ul style="margin: 0; padding-left: 20px; color: #4a5568; font-size: 14px; line-height: 1.6;">
-                    <li><strong>PIN Directo y Ciego:</strong> La ventana de autorización solicita únicamente el PIN en teclado numérico, validando de forma transparente contra los supervisores asignados.</li>
-                    <li><strong>OTP Remoto por Correo:</strong> Si el gerente no está en mostrador, el cajero solicita un código temporal de 6 dígitos que llega al correo del supervisor en segundos.</li>
-                    <li><strong>Arqueo Notificado en Tiempo Real:</strong> Para cierres de sesión, el correo al supervisor detalla el Efectivo Esperado, el Contado y la Diferencia en dinero antes de aprobar.</li>
-                    <li><strong>Código de Un Solo Uso:</strong> Al ingresarse en el POS, el código expira y se quema de inmediato; no puede volver a usarse.</li>
-                </ul>
-            </div>
-        </div>
+   </section>
+   <section id="configuracion">
+    <h2>
+     Configurar una caja
+    </h2>
+    <ol>
+     <li>
+      En
+      <strong>
+       Punto de Venta → Configuración → Ajustes
+      </strong>
+      , selecciona la caja y compañía correctas.
+     </li>
+     <li>
+      En el bloque de restricciones activa el control general y marca las operaciones que quieres proteger: líneas, tickets y cierre de sesión.
+     </li>
+     <li>
+      Configura
+      <strong>
+       Canal de Notificación: Correo Electrónico
+      </strong>
+      ,
+      <strong>
+       Correo del Gerente
+      </strong>
+      ,
+      <strong>
+       Gerente Asignado
+      </strong>
+      , vigencia y plantilla de correo.
+     </li>
+     <li>
+      Prepara el servidor de correo saliente y comprueba con una prueba autorizada que la plantilla llega al destinatario correcto. Seleccionar un canal o ver el aviso de envío no demuestra por sí solo la entrega.
+     </li>
+     <li>
+      Configura los empleados y los gerentes autorizados para el POS, con sus PIN. Asignar un destinatario del correo no le concede automáticamente todos los permisos de gerente.
+     </li>
+     <li>
+      Para el control adicional del cierre, activa el inicio de sesión como empleado y carga empleados con rol gerente. Revisa los permisos y el control de efectivo del POS.
+     </li>
+     <li>
+      Guarda y recarga la caja antes de validar el flujo con un cajero de prueba.
+     </li>
+    </ol>
+    <figure>
+     <img alt="1. Interruptor general y controles independientes para líneas, tickets y cierre de sesión." loading="lazy" src="captures/05_configuracion_bloqueos.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      1. Interruptor general y controles independientes para líneas, tickets y cierre de sesión.
+     </figcaption>
+    </figure>
+    <figure>
+     <img alt="2. Parámetros OTP: canal, destinatario, vigencia y plantilla. La captura conserva “Ambos” del piloto; para entrega operativa configura correo, pues WhatsApp sigue pendiente de integración. Datos de contacto ocultos." loading="lazy" src="captures/01_configuracion_restricciones.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      2. Parámetros OTP: canal, destinatario, vigencia y plantilla. La captura conserva “Ambos” del piloto; para entrega operativa configura correo, pues WhatsApp sigue pendiente de integración. Datos de contacto ocultos.
+     </figcaption>
+    </figure>
+    <div class="limit">
+     La ruta de autorización adicional del cierre se omite cuando no está activo el acceso como empleado, no existe el modelo de empleados cargado o no hay gerentes disponibles. Marcar la restricción de cierre por sí sola no sustituye esos requisitos.
     </div>
-
-    <!-- PUNTOS DE CONTROL PROTEGIDOS -->
-    <div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-        <h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            🛡️ Los 3 Puntos de Control y Restricción en POS
-        </h3>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
-            <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; background-color: #fafafa;">
-                <div style="font-size: 28px; margin-bottom: 10px;">🏷️</div>
-                <h4 style="font-size: 17px; font-weight: 700; margin: 0 0 8px 0; color: #1e293b;">1. Borrado o Reducción de Línea</h4>
-                <p style="font-size: 14px; color: #64748b; line-height: 1.5; margin-bottom: 12px;">
-                    Evita que un cajero cobre un producto en efectivo, elimine la línea del ticket y se quede con el importe.
-                </p>
-                <div style="background: #e2e8f0; border-radius: 6px; padding: 8px 12px; font-size: 12.5px; color: #334155;">
-                    <strong>Disparador:</strong> Botón Backspace en cantidad o borrado de línea.
-                </div>
-            </div>
-            <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; background-color: #fafafa;">
-                <div style="font-size: 28px; margin-bottom: 10px;">🗑️</div>
-                <h4 style="font-size: 17px; font-weight: 700; margin: 0 0 8px 0; color: #1e293b;">2. Eliminación de Ticket Completo</h4>
-                <p style="font-size: 14px; color: #64748b; line-height: 1.5; margin-bottom: 12px;">
-                    Bloquea el descarte de órdenes completas con artículos ya cargados, previniendo fuga de inventario no registrado.
-                </p>
-                <div style="background: #e2e8f0; border-radius: 6px; padding: 8px 12px; font-size: 12.5px; color: #334155;">
-                    <strong>Disparador:</strong> Botón de basurero / descartar ticket en curso.
-                </div>
-            </div>
-            <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; background-color: #fafafa;">
-                <div style="font-size: 28px; margin-bottom: 10px;">🔒</div>
-                <h4 style="font-size: 17px; font-weight: 700; margin: 0 0 8px 0; color: #1e293b;">3. Cierre de Sesión y Arqueo</h4>
-                <p style="font-size: 14px; color: #64748b; line-height: 1.5; margin-bottom: 12px;">
-                    Garantiza que el cajero cuente el efectivo y que el supervisor valide la diferencia monetaria antes de asentar el corte final.
-                </p>
-                <div style="background: #e2e8f0; border-radius: 6px; padding: 8px 12px; font-size: 12.5px; color: #334155;">
-                    <strong>Disparador:</strong> Botón «Cerrar Sesión» en el menú del POS.
-                </div>
-            </div>
-        </div>
+   </section>
+   <section id="pin">
+    <h2>
+     Usar un PIN presencial
+    </h2>
+    <ol>
+     <li>
+      El cajero inicia la operación protegida.
+     </li>
+     <li>
+      Cuando aparece
+      <strong>
+       Autorización Requerida
+      </strong>
+      , revisa qué producto o ticket se pretende eliminar.
+     </li>
+     <li>
+      Elige
+      <strong>
+       Ingresar PIN
+      </strong>
+      . El gerente introduce su PIN directamente; el nuevo flujo no requiere elegirlo de una lista desplegable.
+     </li>
+     <li>
+      Con una autorización válida continúa la operación; si el PIN es incorrecto, se muestra el error. Pulsa
+      <strong>
+       Cancelar
+      </strong>
+      en el aviso o
+      <strong>
+       Descartar
+      </strong>
+      en el teclado de PIN si no debes continuar.
+     </li>
+    </ol>
+    <figure>
+     <img alt="3. Diálogo real del módulo abierto para una demostración controlada: elegir PIN, solicitar código remoto o cancelar." loading="lazy" src="captures/02_autorizacion.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      3. Diálogo real del módulo abierto para una demostración controlada: elegir PIN, solicitar código remoto o cancelar.
+     </figcaption>
+    </figure>
+    <figure>
+     <img alt="4. Entrada del PIN en la demostración, cancelada sin introducir ni validar credenciales." loading="lazy" src="captures/03_ingresar_pin.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      4. Entrada del PIN en la demostración, cancelada sin introducir ni validar credenciales.
+     </figcaption>
+    </figure>
+    <p>
+     Los flujos distinguen cajero y gerente. Por ejemplo, el rol gerente puede evitar la solicitud al borrar una línea, mientras que la cancelación de ticket puede pedir confirmar su propio PIN. Valida la configuración con el rol de cajero: probar solo como administrador no demuestra que el bloqueo funcione para los demás.
+    </p>
+   </section>
+   <section id="otp">
+    <h2>
+     Pedir un código remoto por correo
+    </h2>
+    <ol>
+     <li>
+      Desde el aviso de autorización pulsa
+      <strong>
+       Solicitar Código Remoto
+      </strong>
+      . Esta acción genera el código y solicita el envío al correo configurado.
+     </li>
+     <li>
+      El gerente revisa el detalle de la operación en su correo y comunica el código únicamente si la autoriza.
+     </li>
+     <li>
+      El cajero introduce los
+      <strong>
+       seis dígitos
+      </strong>
+      dentro de la vigencia configurada.
+     </li>
+     <li>
+      El sistema comprueba caja, sesión, tipo de operación, código, vencimiento y que no se haya usado. Si es válido, lo consume y registra la aprobación.
+     </li>
+     <li>
+      Si venció o ya fue usado, solicita otro. Pedir uno nuevo invalida los anteriores no usados para esa sesión y tipo de acción.
+     </li>
+    </ol>
+    <p>
+     El destinatario se resuelve primero desde el correo explícito de la caja; después desde el correo laboral del gerente asignado y, como último recurso, desde el correo de la compañía. Configura un correo explícito para evitar destinatarios inesperados.
+    </p>
+    <div class="note">
+     El código está asociado a la sesión y al tipo de acción; el detalle sirve para informar al gerente, no debe confundirse con una firma criptográfica del contenido exacto de la línea. No compartas el PIN permanente por correo o chat.
     </div>
-
-    <!-- FLUJO OPERATIVO PASO A PASO -->
-    <div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-        <h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            🔄 Flujo de Trabajo en Mostrador
-        </h3>
-        
-        <div style="display: flex; flex-direction: column; gap: 18px;">
-            <div style="display: flex; gap: 16px; align-items: flex-start;">
-                <div style="background: #2563eb; color: #ffffff; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">1</div>
-                <div>
-                    <h5 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 700; color: #1e293b;">Intento de Operación Protegida</h5>
-                    <p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.5;">
-                        El cajero intenta borrar una línea, descartar un ticket o cerrar la sesión de caja. El sistema intercepta el evento y muestra la ventana de autorización con dos opciones: <strong>«Ingresar PIN»</strong> o <strong>«Solicitar Código Remoto»</strong>.
-                    </p>
-                </div>
-            </div>
-
-            <div style="display: flex; gap: 16px; align-items: flex-start;">
-                <div style="background: #2563eb; color: #ffffff; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">2</div>
-                <div>
-                    <h5 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 700; color: #1e293b;">Opción A: Aprobación Presencial (PIN Directo)</h5>
-                    <p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.5;">
-                        Si el gerente está en la caja, teclea su PIN confidencial en el teclado numérico de la pantalla. El sistema busca de inmediato si coincide con un supervisor de la tienda y aprueba la operación en el instante.
-                    </p>
-                </div>
-            </div>
-
-            <div style="display: flex; gap: 16px; align-items: flex-start;">
-                <div style="background: #2563eb; color: #ffffff; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">3</div>
-                <div>
-                    <h5 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 700; color: #1e293b;">Opción B: Aprobación Remota (Código OTP por Correo)</h5>
-                    <p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.5;">
-                        Si el gerente está ausente, el cajero pulsa <em>«Solicitar Código Remoto»</em>. Odoo genera un código único de 6 dígitos con vigencia temporal (ej. 10 minutos) y lo envía automáticamente al correo del supervisor configurado para la sucursal. La pantalla confirma el envío ofuscando el correo para privacidad (ej. <code>ge***@empresa.com</code>).
-                    </p>
-                </div>
-            </div>
-
-            <div style="display: flex; gap: 16px; align-items: flex-start;">
-                <div style="background: #2563eb; color: #ffffff; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">4</div>
-                <div>
-                    <h5 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 700; color: #1e293b;">Validación y Quema del Código</h5>
-                    <p style="margin: 0; font-size: 14px; color: #4b5563; line-height: 1.5;">
-                        El supervisor revisa los detalles de la solicitud en su correo (y el arqueo si es un cierre) y le dicta el código al cajero. Al ingresarlo en pantalla, el sistema autoriza la operación, quema el código para impedir su reutilización y guarda la evidencia en la base de datos.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- EL CORREO DE NOTIFICACIÓN Y ARQUEO -->
-    <div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-        <h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            📧 Estructura de la Notificación al Gerente
-        </h3>
-        <p style="color: #4a5568; font-size: 14.5px; line-height: 1.6; margin-bottom: 20px;">
-            La plantilla HTML de correo electrónico ha sido diseñada para una lectura instantánea en dispositivos móviles o computadora, mostrando claramente los datos críticos:
-        </p>
-
-        <div style="max-width: 650px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
-            <div style="background-color: #875A7B; color: #ffffff; padding: 18px 24px; text-align: center;">
-                <h4 style="margin: 0; font-size: 18px;">SOLICITUD DE AUTORIZACIÓN POS</h4>
-                <small style="opacity: 0.9;">Compañía Principal - Sucursal San Juan</small>
-            </div>
-            <div style="padding: 24px; background: #ffffff;">
-                <div style="background-color: #f1f5f9; border: 2px dashed #94a3b8; border-radius: 8px; padding: 16px; text-align: center; margin-bottom: 20px;">
-                    <span style="font-size: 12px; color: #64748b; font-weight: bold; text-transform: uppercase;">CÓDIGO DE UN SOLO USO (OTP)</span>
-                    <div style="font-size: 36px; font-weight: 800; color: #0f172a; letter-spacing: 6px; margin: 8px 0;">
-                        849201
-                    </div>
-                    <span style="background-color: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 600;">
-                        ⚠️ Válido durante 10 minutos • Un solo uso
-                    </span>
-                </div>
-
-                <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 15px;">
-                    <tr style="border-bottom: 1px solid #f1f5f9;">
-                        <td style="padding: 8px 0; color: #64748b; width: 40%;"><strong>Acción:</strong></td>
-                        <td style="padding: 8px 0; color: #0f172a; font-weight: 600;">Cierre de Sesión de Caja</td>
-                    </tr>
-                    <tr style="border-bottom: 1px solid #f1f5f9;">
-                        <td style="padding: 8px 0; color: #64748b;"><strong>Cajero Solicitante:</strong></td>
-                        <td style="padding: 8px 0; color: #0f172a;">Juan Pérez</td>
-                    </tr>
-                    <tr style="border-bottom: 1px solid #f1f5f9;">
-                        <td style="padding: 8px 0; color: #64748b;"><strong>Efectivo Esperado:</strong></td>
-                        <td style="padding: 8px 0; color: #0f172a; font-weight: 600;">$4,520.00 MXN</td>
-                    </tr>
-                    <tr style="border-bottom: 1px solid #f1f5f9;">
-                        <td style="padding: 8px 0; color: #64748b;"><strong>Efectivo Contado:</strong></td>
-                        <td style="padding: 8px 0; color: #0f172a; font-weight: 600;">$4,520.00 MXN</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 8px 0; color: #64748b;"><strong>Diferencia de Arqueo:</strong></td>
-                        <td style="padding: 8px 0; color: #16a34a; font-weight: 700;">$0.00 (Cuadrada)</td>
-                    </tr>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- GUÍA DE CONFIGURACIÓN -->
-    <div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-        <h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            ⚙️ Guía de Configuración para Administradores
-        </h3>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px;">
-                <h4 style="color: #0f172a; margin: 0 0 10px 0; font-size: 16px; font-weight: 700;">1. En Ajustes de Punto de Venta:</h4>
-                <p style="font-size: 13.5px; color: #64748b; line-height: 1.5; margin-bottom: 10px;">
-                    Ir a <em>Punto de Venta → Configuración → Ajustes</em> y seleccionar la sucursal:
-                </p>
-                <ul style="font-size: 13.5px; color: #475569; padding-left: 20px; margin: 0; line-height: 1.6;">
-                    <li>Marcar las casillas de restricción activas (Borrado de línea, Orden, Cierre).</li>
-                    <li><strong>Correo de Aprobación:</strong> Especificar el correo electrónico del gerente que recibirá los códigos OTP.</li>
-                    <li><strong>Minutos de Validez:</strong> Definir el tiempo que el código durará activo (recomendado: 10 min).</li>
-                    <li><strong>Gerente Responsable:</strong> Seleccionar el empleado gerente de referencia.</li>
-                </ul>
-            </div>
-
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px;">
-                <h4 style="color: #0f172a; margin: 0 0 10px 0; font-size: 16px; font-weight: 700;">2. En la Ficha del Empleado (Gerente):</h4>
-                <p style="font-size: 13.5px; color: #64748b; line-height: 1.5; margin-bottom: 10px;">
-                    Ir a <em>Empleados → Seleccionar Empleado Gerente → Pestaña «Configuración de RRHH»:</em>
-                </p>
-                <ul style="font-size: 13.5px; color: #475569; padding-left: 20px; margin: 0; line-height: 1.6;">
-                    <li>Asegurarse de que cuente con su <strong>Código PIN</strong> numérico configurado para autorizaciones presenciales.</li>
-                    <li>Verificar que el usuario vinculado cuente con el grupo de seguridad <code>Administrador de Punto de Venta</code>.</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <!-- AUDITORÍA Y TRAZABILIDAD -->
-    <div style="background: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-        <h3 style="font-size: 22px; font-weight: 700; color: #1a202c; margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
-            📊 Auditoría y Bitácora Histórica
-        </h3>
-        <p style="color: #4a5568; font-size: 14.5px; line-height: 1.6; margin-bottom: 15px;">
-            El módulo cuenta con vistas dedicadas en el backend de Odoo para consultar en cualquier momento:
-        </p>
-        <ul style="color: #4a5568; font-size: 14px; line-height: 1.6; padding-left: 20px;">
-            <li><strong>Bitácora de Aprobaciones (<code>manager.approval</code>):</strong> Registra cada anulación o cierre indicando fecha/hora, sesión de POS, cajero que solicitó la acción, gerente que autorizó, método utilizado (PIN presencial vs. OTP Remoto) y el número de ticket o recibo involucrado.</li>
-            <li><strong>Historial de Códigos OTP (<code>pos.approval.otp</code>):</strong> Detalla todos los códigos generados, el correo al que fueron enviados, fecha de expiración, si fue utilizado o no y la fecha/hora exacta en la que se quemó.</li>
-        </ul>
-    </div>
-
-    <!-- FOOTER -->
-    <div style="text-align: center; color: #94a3b8; font-size: 13px; margin-top: 30px;">
-        Desarrollado y optimizado para Odoo 20.0 • RDD & Sayrax Corp • Licencia Propietaria
-    </div>
-
-</div>
-
-</body>
+   </section>
+   <section id="cierre">
+    <h2>
+     Cerrar con arqueo y revisar la auditoría
+    </h2>
+    <p>
+     Primero completa el conteo normal de caja y sus notas. Cuando corresponda la autorización, el diálogo muestra
+     <strong>
+      esperado, contado y diferencia
+     </strong>
+     , y permite PIN o código remoto. La solicitud de correo incorpora ese resumen junto con ventas y notas.
+    </p>
+    <p>
+     Ejemplo ilustrativo: esperado $1,000.00, contado $980.00, diferencia −$20.00. El gerente debe revisar el faltante antes de autorizar. La autorización no reemplaza la revisión de diferencias ni las validaciones contables estándar de Odoo.
+    </p>
+    <p>
+     En el menú
+     <strong>
+      Manager Approval
+     </strong>
+     consulta sesión, operación, cajero, gerente y si se utilizó OTP. El filtro
+     <strong>
+      Autorizado vía OTP Remoto
+     </strong>
+     permite revisar estas operaciones. Limita la consulta del historial a personal autorizado.
+    </p>
+    <figure>
+     <img alt="5. Historial de aprobaciones. Las identidades y cualquier código se ocultan; las filas de muestra de Odoo no representan autorizaciones ejecutadas para esta guía." loading="lazy" src="captures/04_historial_aprobaciones.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      5. Historial de aprobaciones. Las identidades y cualquier código se ocultan; las filas de muestra de Odoo no representan autorizaciones ejecutadas para esta guía.
+     </figcaption>
+    </figure>
+   </section>
+   <section id="limites">
+    <h2>
+     Alcances y dudas frecuentes
+    </h2>
+    <ul>
+     <li>
+      <strong>
+       No llega el correo:
+      </strong>
+      comprueba destinatario efectivo, plantilla, servidor y cola de correo. Un aviso del POS no acredita la recepción.
+     </li>
+     <li>
+      <strong>
+       Código rechazado:
+      </strong>
+      puede haber vencido, haberse usado, pertenecer a otra caja/sesión/acción o quedar invalidado por una nueva solicitud.
+     </li>
+     <li>
+      <strong>
+       No aparece la restricción:
+      </strong>
+      revisa interruptor general, control específico, empleados cargados y rol actual.
+     </li>
+     <li>
+      <strong>
+       Disminuir cantidad:
+      </strong>
+      la protección de líneas está conectada al flujo de borrado con Backspace; no es una garantía general de aprobación para cualquier cambio de cantidad o precio.
+     </li>
+     <li>
+      El módulo no sustituye los permisos de Odoo, las reglas multiempresa ni la auditoría contable. Tampoco garantiza un correo posterior por cada borrado autorizado.
+     </li>
+     <li>
+      Las capturas de esta guía muestran configuración, solicitud y consulta. No se enviaron códigos, no se introdujeron PIN y no se cerró ninguna caja para obtenerlas.
+     </li>
+    </ul>
+   </section>
+   <footer>
+    Guía revisada el 30 de noviembre de 2026. Las imágenes muestran productos piloto y pueden variar según permisos, compañía y configuración.
+    <a href="https://sayrax.com">
+     sayrax.com
+    </a>
+   </footer>
+  </main>
+ </body>
 </html>

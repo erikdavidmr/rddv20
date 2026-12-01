@@ -1,138 +1,444 @@
 <!DOCTYPE html>
-
 <html lang="es">
-<head>
-<meta charset="utf-8"/>
-<title>RDD - Asistente de Asignación de Precios</title>
-<style>
-        .rdd-card {
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            margin-bottom: 24px;
-            background: #ffffff;
-        }
-        .rdd-header {
-            background: linear-gradient(135deg, #714B67 0%, #4a2840 100%);
-            color: #ffffff;
-            padding: 32px 24px;
-            border-radius: 8px 8px 0 0;
-        }
-        .rdd-badge {
-            display: inline-block;
-            padding: 4px 10px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            border-radius: 20px;
-            margin-right: 6px;
-        }
-        .badge-purple { background-color: #ede9fe; color: #6d28d9; }
-        .badge-green { background-color: #dcfce7; color: #15803d; }
-        .badge-blue { background-color: #e0f2fe; color: #0369a1; }
-        .rdd-step {
-            display: flex;
-            align-items: flex-start;
-            margin-bottom: 18px;
-        }
-        .rdd-step-num {
-            background-color: #714B67;
-            color: #ffffff;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            margin-right: 14px;
-            flex-shrink: 0;
-        }
-        .rdd-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 12px;
-        }
-        .rdd-table th {
-            background-color: #f8fafc;
-            border-bottom: 2px solid #e2e8f0;
-            padding: 10px 14px;
-            font-size: 0.88rem;
-            text-align: left;
-        }
-        .rdd-table td {
-            border-bottom: 1px solid #e2e8f0;
-            padding: 10px 14px;
-            font-size: 0.88rem;
-        }
-        .rdd-callout {
-            border-left: 4px solid #714B67;
-            background-color: #fdf4f9;
-            padding: 14px 18px;
-            border-radius: 0 8px 8px 0;
-            margin: 16px 0;
-        }
-    </style>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #334155; line-height: 1.6; padding: 20px;"><main style="max-width:1100px;margin:auto"><header class="rdd-header" style="margin-bottom:28px"><h1>RDD · Tramos y actualización de precios</h1>
-<p>Guía de operación · Odoo 20 · versión validada 20.0.1.2.0</p>
-<p>Ficha del producto → listas de efectivo → tarjeta heredada → F4 → ticket.</p>
-</header>
-<section id="conceptos" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Qué administrar y dónde</h2>
-<p>Administre los precios por cantidad desde la pestaña <strong>Tramos y Niveles de Precio</strong> de la ficha del producto. Cada fila define una lista de efectivo, una cantidad mínima y un precio unitario antes de impuestos, por kilogramo o unidad de venta.</p>
-<p>Odoo necesita una regla por umbral en la lista. El usuario captura los tramos en la ficha: al guardar, el módulo crea o actualiza las reglas vinculadas. Las listas de tarjeta heredan el recargo de su lista base y no requieren copiar esos tramos.</p>
-<p>El costo de referencia es <strong>standard_price de la compañía</strong>; cuando el producto usa AVCO representa su costo promedio. El margen se calcula respecto al precio de venta: (precio − costo) / precio × 100. No se utiliza el costo PUC.</p>
-<p>La edición requiere el perfil de gestión de productos. Confirme la compañía activa antes de trabajar.</p>
-</section>
-<section id="guia-ficha" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Guía: cambiar un tramo desde la ficha</h2>
-<ol><li>Abra el producto en Inventario o Punto de Venta → Productos y seleccione <strong>Tramos y Niveles de Precio</strong>.</li><li>Si ya existen reglas compatibles, pulse <strong>Cargar reglas existentes</strong> para incorporarlas a la tabla.</li><li>Revise compañía, lista de efectivo, cantidad mínima, costo, precio y margen. Capture el precio <strong>antes de impuestos</strong>.</li><li>Edite el tramo y guarde la ficha. Puede utilizar <strong>Sincronizar a listas</strong> para sincronizar los tramos gestionados.</li><li>Abra o recargue el POS para trabajar con reglas actualizadas; compruebe F4 con cantidades por debajo, en el umbral y por encima.</li><li>Agregue la cantidad al ticket y repita con la tarifa de tarjeta correspondiente.</li></ol>
-<p>La lista regular de referencia permite reflejar el tramo de cantidad mínima 1 en el precio de catálogo cuando corresponde. Revise también ese valor después de una actualización.</p>
-</section>
-<section id="ejemplo-tramos" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Ejemplo ilustrativo de cantidades y precios</h2>
-<p>Un producto puede tener varios umbrales en la misma lista. El precio es unitario; no es el importe acumulado del tramo.</p>
-<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Cantidad mínima</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Precio unitario sin impuestos</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Ejemplo de aplicación</th></tr>
-</thead>
-<tbody><tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">1 paquete</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$100.00</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">1 a 4 paquetes</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">5 paquetes</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$95.00</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">5 a 9 paquetes</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">10 paquetes</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$90.00</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">10 a 19 paquetes</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">20 paquetes</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$85.00</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">20 paquetes o más</td></tr>
-</tbody>
-</table>
-</div><p>Para granel capture kilos: un mínimo <strong>0.250</strong> comienza en 250 g. Cotice 0.249 y 0.250 para comprobar el cambio. Los importes de esta tabla son ilustrativos.</p>
-</section>
-<section id="guia-lote" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Guía: aumento masivo con vista previa</h2>
-<ol><li>Desde la pestaña del producto pulse <strong>Actualizar por lote</strong>.</li><li>Seleccione alcance: <strong>Productos seleccionados</strong>, categoría (incluye subcategorías) o marca. Para la prueba piloto utilice productos seleccionados y agregue únicamente los cuatro códigos GOMLN/PALCOR.</li><li>Revise las <strong>Listas de efectivo</strong>: dejarlas vacías incluye todas las listas de los tramos seleccionados.</li><li>Capture <strong>Cambio (%) = 5</strong> y redondeo <strong>Centavos</strong>. También existen múltiplos de $0.50 y enteros.</li><li>Pulse <strong>Generar vista previa</strong>. Revise producto, lista, cantidad mínima, precio anterior y precio nuevo. En los cuatro pilotos se esperaron <strong>30 tramos</strong>.</li><li>Solo después de revisar, pulse <strong>Aplicar precios revisados</strong>. La vista previa por sí sola no modifica precios.</li><li>Recargue el POS y compruebe las tarifas de efectivo y tarjeta, tanto en F4 como en el ticket.</li></ol>
-<p>Ejemplo: un tramo de $100.00 pasa a $105.00; tarjeta heredada +2% produce $107.10 antes de impuestos, sujeto a la precisión de precio del POS. No capture otro aumento del 2% en los tramos base.</p>
-<p>Para una prueba reversible, registre primero todos los precios originales, incluidas las reglas y el catálogo. Restaure esos valores exactos al terminar: aplicar −5% no revierte +5% y puede introducir deriva de redondeo. El asistente no ofrece restauración automática.</p>
-</section>
-<section id="asignacion" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Asistente de asignación y mantenimiento</h2>
-<p>La ficha conserva los accesos <strong>Asignar a Listas de Precios</strong> y <strong>En Listas</strong> para consultar y asignar niveles regulares, mayoreo y promociones. Para una matriz de varios umbrales por producto utilice la pestaña de tramos.</p>
-<p>La sincronización administra las reglas vinculadas a los tramos y respeta las reglas ajenas. La herencia de sucursales y el recargo de tarjeta dependen de la configuración de cada lista; revise la lista base destino antes de aplicar cambios.</p>
-</section>
-<section id="redondeo-conjunto" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Cómo interpretar el redondeo de F4 y del ticket</h2>
-<p>F4 cotiza <strong>un producto y una cantidad</strong>. El ticket calcula todas sus líneas juntas. Con redondeo global de impuestos, sumar importes ya redondeados de F4 puede diferir del total conjunto. En esta validación la diferencia fue de <strong>±$0.01</strong>; no es un límite universal para cualquier pedido.</p>
-<p>Ejemplo Regular efectivo original: base conjunta $561.47 + impuestos $44.92 = <strong>$606.39</strong>; las cuatro cotizaciones individuales suman $606.38. Después del aumento temporal: $589.54 + $47.16 = <strong>$636.70</strong>, mientras F4 suma $636.71.</p>
-<p><strong>En caja:</strong> comunique el total que muestra el ticket completo. Si el cliente compara con F4, explique que el impuesto se redondea sobre el conjunto. Revise la tarifa, cantidades y tramos si la diferencia requiere investigación; no agregue una línea manual para ajustar este centavo. F4 no muestra el total de todo el carrito ni su incremento marginal.</p>
-</section>
-<section id="pilotos-validados" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;margin-bottom:28px;line-height:1.65"><h2 style="font-size:23px;color:#1e3a8a;margin-top:0">Ejemplo real: los cuatro pilotos en un ticket</h2>
-<p>Validación del 29 de noviembre de 2026, en MXN con impuestos: <strong>250 g de GOMLN granel, 3 paquetes GOMLN, 250 g de PALCOR granel y 3 paquetes PALCOR</strong>. Cada fila corresponde a un ticket de cuatro líneas. Suma F4 significa sumar las cuatro cotizaciones individuales; diferencia = ticket menos suma F4.</p>
-<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Precios</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Tarifa</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Suma F4</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Ticket conjunto</th><th scope="col" style="padding:10px;background:#edf2f7;border-bottom:2px solid #cbd5e1">Diferencia</th></tr>
-</thead>
-<tbody><tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Regular · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$606.38</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$606.39</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Regular · tarjeta +2%</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$618.52</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$618.53</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Mayoreo · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$620.97</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$620.97</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.00</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Mayoreo · tarjeta +2%</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$633.40</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$633.40</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.00</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">Originales</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">L1 PDVS · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$505.78</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$505.79</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Regular · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$636.71</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$636.70</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$-0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Regular · tarjeta +2%</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$649.43</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$649.43</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.00</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Mayoreo · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$652.04</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$652.03</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$-0.01</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">Mayoreo · tarjeta +2%</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$665.11</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$665.11</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$+0.00</td></tr>
-<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0">+5% temporal</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">L1 PDVS · efectivo</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$531.09</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$531.08</td><td style="padding:10px;border-bottom:1px solid #e2e8f0">$-0.01</td></tr>
-</tbody>
-</table>
-</div><p><strong>Los 10 totales coinciden con el cálculo fiscal conjunto de Odoo.</strong> En seis tickets hay un centavo de diferencia frente a la suma F4; en cuatro hay igualdad. Se revisaron 40 cotizaciones y subtotales. Las pruebas de tarjeta utilizaron el conmutador de tarifa; no se procesaron pagos ni operaciones de terminal.</p>
-<p><strong>El aumento del 5% fue temporal y ya se restauró.</strong> Se confirmaron los 30 tramos/reglas originales, catálogo y costos, con 260 comparaciones de precios y 20 consultas posteriores. No quedaron órdenes de prueba. Estos importes son ejemplos históricos de los pilotos, no precios vigentes garantizados.</p>
-</section>
-</main>
-</body>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Precios y tramos desde la ficha del producto · Sayrax
+  </title>
+  <style>
+   *{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#243449;font:16px/1.65 system-ui,-apple-system,Segoe UI,Arial,sans-serif}.guide{max-width:1120px;margin:auto;padding:24px}header{padding:36px;border-radius:16px;background:#173b64;color:white;margin-bottom:20px}h1{font-size:32px;line-height:1.2;margin:8px 0 16px}h2{font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px}h3{font-size:19px;margin-top:24px}section{background:white;padding:28px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0}nav{display:flex;gap:10px;flex-wrap:wrap}nav a{background:white;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64}li{margin:7px 0}code{overflow-wrap:anywhere;background:#edf2f8;padding:2px 5px;border-radius:4px}.note{background:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0}.limit{background:#fff7e7;border-left:4px solid #bc8627;padding:16px;margin:16px 0}figure{margin:24px 0;background:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px}figure img{display:block;width:100%;height:auto;border-radius:6px}figcaption{font-size:14px;color:#4b5f77;margin-top:12px}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top}th{background:#edf2f8}footer{padding:24px;color:#526982;font-size:14px}@media(max-width:600px){.guide{padding:12px}header,section{padding:20px}h1{font-size:27px}h2{font-size:22px}figure{padding:6px}}
+  </style>
+ </head>
+ <body>
+  <main class="guide">
+   <header>
+    <p>
+     Sayrax · Odoo 20 · Guía de configuración y uso
+    </p>
+    <h1>
+     Precios y tramos desde la ficha del producto
+    </h1>
+    <p>
+     Administra precios antes de impuestos, revisa márgenes y usa una vista previa antes de aplicar cambios por lote.
+    </p>
+    <p>
+     Versión documentada:
+     <strong>
+      20.0.1.2.0
+     </strong>
+     · Capturas reales de la instancia piloto
+    </p>
+   </header>
+   <nav aria-label="Contenido">
+    <a href="#alcance">
+     Elige la herramienta adecuada
+    </a>
+    <a href="#configuracion">
+     Antes de capturar precios
+    </a>
+    <a href="#asignacion">
+     Asignar niveles y consultar precios
+    </a>
+    <a href="#tramos">
+     Mantener una tabla de tramos
+    </a>
+    <a href="#lote">
+     Actualizar precios por lote
+    </a>
+    <a href="#ejemplos">
+     Ejemplos y comprobación final
+    </a>
+    <a href="#ayuda">
+     Si no aparece una opción
+    </a>
+   </nav>
+   <section id="alcance">
+    <h2>
+     Elige la herramienta adecuada
+    </h2>
+    <div class="table-scroll">
+     <table>
+      <thead>
+       <tr>
+        <th scope="col">
+         Necesidad
+        </th>
+        <th scope="col">
+         Dónde hacerlo
+        </th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td>
+         Asignar precio regular, mayoreo y promoción
+        </td>
+        <td>
+         Botón Asignar a Listas de Precios / Asignar en Listas
+        </td>
+       </tr>
+       <tr>
+        <td>
+         Consultar dónde tiene precio un producto
+        </td>
+        <td>
+         Precios Actuales del Producto / En Listas
+        </td>
+       </tr>
+       <tr>
+        <td>
+         Mantener varios mínimos por cantidad
+        </td>
+        <td>
+         Pestaña Tramos y Niveles de Precio
+        </td>
+       </tr>
+       <tr>
+        <td>
+         Subir o bajar precios de muchos tramos
+        </td>
+        <td>
+         Actualizar por lote → Generar vista previa → Aplicar precios revisados
+        </td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+    <p>
+     Los cambios se sincronizan con las listas de efectivo gestionadas. Las listas derivadas de tarjeta toman su base por herencia; no necesitas duplicar sus tramos por producto.
+    </p>
+   </section>
+   <section id="configuracion">
+    <h2>
+     Antes de capturar precios
+    </h2>
+    <ol>
+     <li>
+      Trabaja con la compañía correcta y un usuario con permisos de gestión de productos.
+     </li>
+     <li>
+      Revisa la unidad: el importe es
+      <strong>
+       por kilogramo o por unidad de venta
+      </strong>
+      , antes de impuestos. La cantidad mínima utiliza esa misma unidad.
+     </li>
+     <li>
+      Revisa las listas base destino y su herencia hacia sucursales. La propagación depende de esa configuración, no del nombre de la lista.
+     </li>
+     <li>
+      Confirma el costo de referencia de la compañía. Esta versión usa el costo estándar de Odoo; con valoración AVCO representa el costo promedio.
+     </li>
+    </ol>
+    <p>
+     El margen es
+     <strong>
+      (precio − costo) / precio × 100
+     </strong>
+     . Con costo $80 y precio $100, el margen es 20%; no debe confundirse con un aumento del 25% sobre costo.
+    </p>
+   </section>
+   <section id="asignacion">
+    <h2>
+     Asignar niveles y consultar precios
+    </h2>
+    <ol>
+     <li>
+      Abre el producto y pulsa
+      <strong>
+       Asignar a Listas de Precios
+      </strong>
+      ,
+      <strong>
+       Asignar en Listas
+      </strong>
+      o el acceso
+      <strong>
+       En Listas
+      </strong>
+      .
+     </li>
+     <li>
+      Consulta
+      <strong>
+       Precios Actuales del Producto
+      </strong>
+      para conocer las reglas existentes.
+     </li>
+     <li>
+      Regresa a
+      <strong>
+       Mayoreo y Promociones
+      </strong>
+      . Captura el precio regular y selecciona las listas base destino.
+     </li>
+     <li>
+      Si procede, activa mayoreo, precio y cantidad mínima; o promoción, precio y listas de promoción.
+     </li>
+     <li>
+      Revisa márgenes y destinos antes de pulsar
+      <strong>
+       Guardar y Asignar Precios
+      </strong>
+      . Para solo consultar, cancela el asistente.
+     </li>
+    </ol>
+    <figure>
+     <img alt="1. Asistente de asignación: precio regular, costo de referencia, mayoreo, promociones y listas destino." loading="lazy" src="captures/01_asignar_precios.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      1. Asistente de asignación: precio regular, costo de referencia, mayoreo, promociones y listas destino.
+     </figcaption>
+    </figure>
+    <figure>
+     <img alt="2. Consulta de precios actuales: revisa las reglas existentes antes de asignar nuevos valores." loading="lazy" src="captures/02_precios_actuales.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      2. Consulta de precios actuales: revisa las reglas existentes antes de asignar nuevos valores.
+     </figcaption>
+    </figure>
+    <div class="note">
+     Guardar puede actualizar reglas existentes y el precio de catálogo del producto. Crear una regla de promoción no programa por sí solo el cambio de tarifa del POS: la programación depende de las listas y módulos configurados.
+    </div>
+   </section>
+   <section id="tramos">
+    <h2>
+     Mantener una tabla de tramos
+    </h2>
+    <ol>
+     <li>
+      En la ficha abre
+      <strong>
+       Tramos y Niveles de Precio
+      </strong>
+      .
+     </li>
+     <li>
+      Si necesitas incorporar reglas compatibles ya existentes, utiliza
+      <strong>
+       Cargar reglas existentes
+      </strong>
+      .
+     </li>
+     <li>
+      Para cada fila revisa compañía, lista de efectivo, cantidad mínima, costo, precio y margen.
+     </li>
+     <li>
+      Guarda la ficha para sincronizar las reglas vinculadas; también está disponible
+      <strong>
+       Sincronizar a listas
+      </strong>
+      .
+     </li>
+     <li>
+      Después de recargar el POS, comprueba cantidades justo antes y en el umbral, tanto en F4 como en el ticket.
+     </li>
+    </ol>
+    <figure>
+     <img alt="3. Tabla editable del producto piloto: cada fila representa un umbral en una lista de efectivo." loading="lazy" src="captures/03_tramos_producto.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      3. Tabla editable del producto piloto: cada fila representa un umbral en una lista de efectivo.
+     </figcaption>
+    </figure>
+    <div class="table-scroll">
+     <table>
+      <thead>
+       <tr>
+        <th scope="col">
+         Ejemplo ilustrativo: mínimo
+        </th>
+        <th scope="col">
+         Precio unitario sin impuestos
+        </th>
+        <th scope="col">
+         Cuándo se aplica
+        </th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td>
+         1 paquete
+        </td>
+        <td>
+         $100.00
+        </td>
+        <td>
+         De 1 a 4 paquetes
+        </td>
+       </tr>
+       <tr>
+        <td>
+         5 paquetes
+        </td>
+        <td>
+         $95.00
+        </td>
+        <td>
+         De 5 a 9 paquetes
+        </td>
+       </tr>
+       <tr>
+        <td>
+         10 paquetes
+        </td>
+        <td>
+         $90.00
+        </td>
+        <td>
+         Desde 10 paquetes
+        </td>
+       </tr>
+      </tbody>
+     </table>
+    </div>
+    <p>
+     Para granel,
+     <strong>
+      0.250
+     </strong>
+     comienza en 250 g. Cada umbral necesita una regla en Odoo, pero el usuario lo mantiene desde la ficha. La sincronización gestiona las reglas vinculadas a los tramos; no es una limpieza automática de todas las reglas ajenas.
+    </p>
+    <p>
+     La lista regular de referencia puede reflejar el tramo mínimo 1 en el precio de catálogo cuando corresponde. Revisa ese precio al finalizar.
+    </p>
+   </section>
+   <section id="lote">
+    <h2>
+     Actualizar precios por lote
+    </h2>
+    <ol>
+     <li>
+      En la pestaña del producto pulsa
+      <strong>
+       Actualizar por lote
+      </strong>
+      .
+     </li>
+     <li>
+      Selecciona el alcance:
+      <strong>
+       Productos seleccionados
+      </strong>
+      ,
+      <strong>
+       Categoría
+      </strong>
+      —incluye subcategorías— o
+      <strong>
+       Marca
+      </strong>
+      .
+     </li>
+     <li>
+      Elige listas de efectivo. Dejarlas vacías incluye todas las listas de los tramos del alcance; no significa “ninguna lista”.
+     </li>
+     <li>
+      Introduce el porcentaje:
+      <strong>
+       5
+      </strong>
+      aumenta un 5% y
+      <strong>
+       −5
+      </strong>
+      disminuye un 5%. Debe ser mayor que −100. Elige el redondeo: centavos, múltiplos de $0.50 o enteros.
+     </li>
+     <li>
+      Pulsa
+      <strong>
+       Generar vista previa
+      </strong>
+      . Revisa producto, lista, cantidad mínima, precio anterior y precio nuevo.
+     </li>
+     <li>
+      Si todo es correcto, pulsa
+      <strong>
+       Aplicar precios revisados
+      </strong>
+      . Si cambias criterios, genera y revisa otra vista previa. Si otro usuario modifica un tramo después de la vista previa, el asistente exige regenerarla antes de aplicar.
+     </li>
+     <li>
+      Recarga el POS y verifica efectivo y tarjeta. La lista derivada toma el nuevo precio base automáticamente.
+     </li>
+    </ol>
+    <figure>
+     <img alt="4. Vista previa de un aumento del 5% sobre el producto seleccionado. La captura no aplica el aumento." loading="lazy" src="captures/04_vista_previa_lote.png" style="max-width:100%;height:auto"/>
+     <figcaption>
+      4. Vista previa de un aumento del 5% sobre el producto seleccionado. La captura no aplica el aumento.
+     </figcaption>
+    </figure>
+    <div class="note">
+     La vista previa no cambia precios. Aplicar sí los modifica. No hay un botón de deshacer que restaure automáticamente los importes históricos.
+    </div>
+   </section>
+   <section id="ejemplos">
+    <h2>
+     Ejemplos y comprobación final
+    </h2>
+    <p>
+     Un precio base de $100.00 con aumento del 5% y redondeo a centavos pasa a $105.00. Si tarjeta hereda +2%, el precio unitario derivado será $107.10 antes de impuestos, sujeto a la precisión configurada.
+    </p>
+    <p>
+     En la validación histórica se seleccionaron los cuatro pilotos GOMLN/PALCOR y se revisaron sus 30 tramos. Después de aplicar se comprobaron F4 y tickets en efectivo y tarjeta; finalmente se restauraron los precios originales.
+    </p>
+    <ul>
+     <li>
+      Revisa que solo estén seleccionados los productos y listas previstos.
+     </li>
+     <li>
+      Prueba el mínimo y sus cantidades vecinas para confirmar el cambio de tramo.
+     </li>
+     <li>
+      Compara el total del ticket completo: con redondeo global, la suma de cotizaciones individuales puede diferir un centavo en los casos piloto.
+     </li>
+     <li>
+      Para una prueba reversible, conserva primero los valores originales completos. Aplicar −5% no revierte +5%: $100 → $105 → $99.75.
+     </li>
+    </ul>
+   </section>
+   <section id="ayuda">
+    <h2>
+     Si no aparece una opción
+    </h2>
+    <ul>
+     <li>
+      <strong>
+       No veo Tramos o Actualizar por lote:
+      </strong>
+      revisa versión del módulo y permisos de gestión de productos.
+     </li>
+     <li>
+      <strong>
+       No encuentro una marca:
+      </strong>
+      utiliza la marca opcional gestionada por el módulo y confirma su asignación al producto.
+     </li>
+     <li>
+      <strong>
+       Tarjeta no cambia:
+      </strong>
+      verifica que la derivada herede de la base correcta y que el POS cargue las reglas recientes.
+     </li>
+     <li>
+      <strong>
+       El precio no coincide:
+      </strong>
+      compara la misma compañía, lista, unidad, cantidad y vigencia; distingue precio antes de impuestos de total con impuestos.
+     </li>
+     <li>
+      <strong>
+       Solo quería consultar:
+      </strong>
+      cancela el asistente sin Guardar ni Aplicar.
+     </li>
+    </ul>
+   </section>
+   <footer>
+    Guía revisada el 30 de noviembre de 2026. Las imágenes muestran productos piloto y pueden variar según permisos, compañía y configuración.
+    <a href="https://sayrax.com">
+     sayrax.com
+    </a>
+   </footer>
+  </main>
+ </body>
 </html>
