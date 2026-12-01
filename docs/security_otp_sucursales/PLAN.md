@@ -47,3 +47,11 @@ SECURITY_DB=rddv20v1_tiers_test python3 /mnt/extra-addons/rddv20/pos_restaurant_
 ```
 
 La suite usa las cajas piloto 53/54 y requiere la sesión piloto abierta. Nunca confirmar sus transacciones ni ejecutar las pruebas HTTP mutantes sobre producción. Las credenciales de prueba se mantienen en archivos privados temporales, fuera de Git.
+
+## Despliegue y comprobación final
+
+Código ee1ba35 publicado en main de GitHub rddv20 y aplicado mediante git pull en la instancia rddv20v1. Módulos actualizados: restricciones 20.0.1.3.0 y rdd_module 20.0.2.1.0. Backup completo de base validado con pg_restore --list; ruta en deployment.json, permisos privados.
+
+Usuarios 12/13 configurados en la base principal con las mismas contraseñas: San Juan cajas 53/54, Islas caja 45; sin administración POS/sistema. Verificación posterior de huellas: precios piloto, ventas, PIN preexistentes, contraseñas y derechos administrativos sin cambios. No se creó ni cerró una sesión en la base principal.
+
+Se corrigió un incidente de permisos del checkout: archivos nuevos habían quedado privados para root y el proceso Odoo omitía los módulos. Se ajustaron solo archivos versionados a 0644 y directorios a 0755; se reinició la instancia. Comprobación final: 14 bloqueos de seguridad en transacción de solo lectura con los usuarios reales y sin sudo en el actor; hash del código cargado igual al repositorio; servicio healthy, autenticación administrativa conservada y endpoint público de aprobación arbitraria bloqueado por HTTP. Ver live_verification.json y deployment.json. La autenticación de cajeros por HTTP y el cierre completo se probaron en la copia aislada; no se restablecieron contraseñas en la base principal para iniciar sesión como ellos.

@@ -1,0 +1,92 @@
+{
+  "database": "rddv20v1_20",
+  "checks": [
+    {
+      "uid": 12,
+      "check": "other branch config",
+      "blocked": true
+    },
+    {
+      "uid": 12,
+      "check": "change security settings",
+      "blocked": true
+    },
+    {
+      "uid": 12,
+      "check": "read OTP",
+      "blocked": true
+    },
+    {
+      "uid": 12,
+      "check": "create OTP",
+      "blocked": true
+    },
+    {
+      "uid": 12,
+      "check": "forge approval",
+      "blocked": true
+    },
+    {
+      "uid": 12,
+      "check": "read audit",
+      "blocked": true
+    },
+    {
+      "uid": 12,
+      "check": "direct close RPC",
+      "blocked": true
+    },
+    {
+      "uid": 12,
+      "check": "force closed state",
+      "blocked": true
+    },
+    {
+      "uid": 13,
+      "check": "other branch config",
+      "blocked": true
+    },
+    {
+      "uid": 13,
+      "check": "change security settings",
+      "blocked": true
+    },
+    {
+      "uid": 13,
+      "check": "read OTP",
+      "blocked": true
+    },
+    {
+      "uid": 13,
+      "check": "create OTP",
+      "blocked": true
+    },
+    {
+      "uid": 13,
+      "check": "forge approval",
+      "blocked": true
+    },
+    {
+      "uid": 13,
+      "check": "read audit",
+      "blocked": true
+    }
+  ],
+  "checks_passed": 14,
+  "versions": [
+    {
+      "id": 1575,
+      "name": "pos_restaurant_restiction_and_validation",
+      "installed_version": "20.0.1.3.0",
+      "state": "installed"
+    },
+    {
+      "id": 1578,
+      "name": "rdd_module",
+      "installed_version": "20.0.2.1.0",
+      "state": "installed"
+    }
+  ],
+  "runtime_source": "/mnt/extra-addons/rddv20/pos_restaurant_restiction_and_validation/models/pos_approval_otp.py",
+  "runtime_source_sha256": "77c378b99bada6954e532178a5005071d72a18f48dc802011679f32742c51acf"
+}

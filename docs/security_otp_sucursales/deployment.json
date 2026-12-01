@@ -1,0 +1,40 @@
+{
+  "code_commit": "ee1ba35deca603b863f06ee596368283c68d1ed8",
+  "database": "rddv20v1_20",
+  "backup_directory": "/opt/sayrax/backups/rddv20v1/security-20261201T043257Z",
+  "backup_bytes": 22905243,
+  "database_backup_catalog_verified": true,
+  "cashier_configuration": [
+    {
+      "uid": 12,
+      "name": "Usuario San Juan",
+      "company": 6,
+      "allowed_boxes": [
+        53,
+        54
+      ],
+      "pos_manager": false,
+      "system_admin": false
+    },
+    {
+      "uid": 13,
+      "name": "Usuario Islas",
+      "company": 5,
+      "allowed_boxes": [
+        45
+      ],
+      "pos_manager": false,
+      "system_admin": false
+    }
+  ],
+  "prices_orders_pins_passwords_admin_rights_preserved": true,
+  "service_health": "healthy",
+  "live_http_checks": [
+    "health",
+    "unchanged administrator authentication",
+    "arbitrary approval endpoint denied"
+  ],
+  "live_readonly_cashier_checks": 14,
+  "runtime_source_matches_repository": true,
+  "deployment_issue": "Initial checkout created unreadable tracked files; corrected tracked files to 0644/directories 0755 and restarted. Final ORM and HTTP checks passed."
+}
