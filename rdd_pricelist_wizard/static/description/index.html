@@ -11,12 +11,12 @@
   </style>
  </head>
  <body>
-  <main class="guide">
-   <header>
+  <main class="guide" style="max-width:1100px;width:100%;margin:0 auto;padding:18px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.65;color:#243449;box-sizing:border-box;">
+   <header style="padding:24px;border-radius:16px;background-color:#173b64;color:#ffffff;margin-bottom:20px;">
     <p>
      Sayrax · Odoo 20 · Guía de configuración y uso
     </p>
-    <h1>
+    <h1 style="font-size:28px;line-height:1.25;margin:8px 0 16px;color:inherit;overflow-wrap:anywhere;">
      Precios y tramos desde la ficha del producto
     </h1>
     <p>
@@ -30,75 +30,75 @@
      · Capturas reales de la instancia piloto
     </p>
    </header>
-   <nav aria-label="Contenido">
-    <a href="#alcance">
+   <nav aria-label="Contenido" style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="#alcance" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Elige la herramienta adecuada
     </a>
-    <a href="#configuracion">
+    <a href="#configuracion" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Antes de capturar precios
     </a>
-    <a href="#asignacion">
+    <a href="#asignacion" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Asignar niveles y consultar precios
     </a>
-    <a href="#tramos">
+    <a href="#tramos" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Mantener una tabla de tramos
     </a>
-    <a href="#lote">
+    <a href="#lote" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Actualizar precios por lote
     </a>
-    <a href="#ejemplos">
+    <a href="#ejemplos" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Ejemplos y comprobación final
     </a>
-    <a href="#ayuda">
+    <a href="#ayuda" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Si no aparece una opción
     </a>
    </nav>
-   <section id="alcance">
-    <h2>
+   <section id="alcance" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Elige la herramienta adecuada
     </h2>
-    <div class="table-scroll">
-     <table>
+    <div class="table-scroll" style="overflow-x:auto;width:100%;">
+     <table style="width:100%;border-collapse:collapse;font-size:15px;">
       <thead>
        <tr>
-        <th scope="col">
+        <th scope="col" style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;background-color:#edf2f8;">
          Necesidad
         </th>
-        <th scope="col">
+        <th scope="col" style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;background-color:#edf2f8;">
          Dónde hacerlo
         </th>
        </tr>
       </thead>
       <tbody>
        <tr>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Asignar precio regular, mayoreo y promoción
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Botón Asignar a Listas de Precios / Asignar en Listas
         </td>
        </tr>
        <tr>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Consultar dónde tiene precio un producto
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Precios Actuales del Producto / En Listas
         </td>
        </tr>
        <tr>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Mantener varios mínimos por cantidad
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Pestaña Tramos y Niveles de Precio
         </td>
        </tr>
        <tr>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Subir o bajar precios de muchos tramos
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Actualizar por lote → Generar vista previa → Aplicar precios revisados
         </td>
        </tr>
@@ -109,25 +109,25 @@
      Los cambios se sincronizan con las listas de efectivo gestionadas. Las listas derivadas de tarjeta toman su base por herencia; no necesitas duplicar sus tramos por producto.
     </p>
    </section>
-   <section id="configuracion">
-    <h2>
+   <section id="configuracion" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Antes de capturar precios
     </h2>
     <ol>
-     <li>
+     <li style="margin:7px 0;">
       Trabaja con la compañía correcta y un usuario con permisos de gestión de productos.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Revisa la unidad: el importe es
       <strong>
        por kilogramo o por unidad de venta
       </strong>
       , antes de impuestos. La cantidad mínima utiliza esa misma unidad.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Revisa las listas base destino y su herencia hacia sucursales. La propagación depende de esa configuración, no del nombre de la lista.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Confirma el costo de referencia de la compañía. Esta versión usa el costo estándar de Odoo; con valoración AVCO representa el costo promedio.
      </li>
     </ol>
@@ -139,12 +139,12 @@
      . Con costo $80 y precio $100, el margen es 20%; no debe confundirse con un aumento del 25% sobre costo.
     </p>
    </section>
-   <section id="asignacion">
-    <h2>
+   <section id="asignacion" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Asignar niveles y consultar precios
     </h2>
     <ol>
-     <li>
+     <li style="margin:7px 0;">
       Abre el producto y pulsa
       <strong>
        Asignar a Listas de Precios
@@ -159,24 +159,24 @@
       </strong>
       .
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Consulta
       <strong>
        Precios Actuales del Producto
       </strong>
       para conocer las reglas existentes.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Regresa a
       <strong>
        Mayoreo y Promociones
       </strong>
       . Captura el precio regular y selecciona las listas base destino.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Si procede, activa mayoreo, precio y cantidad mínima; o promoción, precio y listas de promoción.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Revisa márgenes y destinos antes de pulsar
       <strong>
        Guardar y Asignar Precios
@@ -184,107 +184,107 @@
       . Para solo consultar, cancela el asistente.
      </li>
     </ol>
-    <figure>
-     <img alt="1. Asistente de asignación: precio regular, costo de referencia, mayoreo, promociones y listas destino." loading="lazy" src="captures/01_asignar_precios.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="1. Asistente de asignación: precio regular, costo de referencia, mayoreo, promociones y listas destino." loading="lazy" src="captures/01_asignar_precios.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       1. Asistente de asignación: precio regular, costo de referencia, mayoreo, promociones y listas destino.
      </figcaption>
     </figure>
-    <figure>
-     <img alt="2. Consulta de precios actuales: revisa las reglas existentes antes de asignar nuevos valores." loading="lazy" src="captures/02_precios_actuales.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="2. Consulta de precios actuales: revisa las reglas existentes antes de asignar nuevos valores." loading="lazy" src="captures/02_precios_actuales.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       2. Consulta de precios actuales: revisa las reglas existentes antes de asignar nuevos valores.
      </figcaption>
     </figure>
-    <div class="note">
+    <div class="note" style="background-color:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0;">
      Guardar puede actualizar reglas existentes y el precio de catálogo del producto. Crear una regla de promoción no programa por sí solo el cambio de tarifa del POS: la programación depende de las listas y módulos configurados.
     </div>
    </section>
-   <section id="tramos">
-    <h2>
+   <section id="tramos" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Mantener una tabla de tramos
     </h2>
     <ol>
-     <li>
+     <li style="margin:7px 0;">
       En la ficha abre
       <strong>
        Tramos y Niveles de Precio
       </strong>
       .
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Si necesitas incorporar reglas compatibles ya existentes, utiliza
       <strong>
        Cargar reglas existentes
       </strong>
       .
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Para cada fila revisa compañía, lista de efectivo, cantidad mínima, costo, precio y margen.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Guarda la ficha para sincronizar las reglas vinculadas; también está disponible
       <strong>
        Sincronizar a listas
       </strong>
       .
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Después de recargar el POS, comprueba cantidades justo antes y en el umbral, tanto en F4 como en el ticket.
      </li>
     </ol>
-    <figure>
-     <img alt="3. Tabla editable del producto piloto: cada fila representa un umbral en una lista de efectivo." loading="lazy" src="captures/03_tramos_producto.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="3. Tabla editable del producto piloto: cada fila representa un umbral en una lista de efectivo." loading="lazy" src="captures/03_tramos_producto.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       3. Tabla editable del producto piloto: cada fila representa un umbral en una lista de efectivo.
      </figcaption>
     </figure>
-    <div class="table-scroll">
-     <table>
+    <div class="table-scroll" style="overflow-x:auto;width:100%;">
+     <table style="width:100%;border-collapse:collapse;font-size:15px;">
       <thead>
        <tr>
-        <th scope="col">
+        <th scope="col" style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;background-color:#edf2f8;">
          Ejemplo ilustrativo: mínimo
         </th>
-        <th scope="col">
+        <th scope="col" style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;background-color:#edf2f8;">
          Precio unitario sin impuestos
         </th>
-        <th scope="col">
+        <th scope="col" style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;background-color:#edf2f8;">
          Cuándo se aplica
         </th>
        </tr>
       </thead>
       <tbody>
        <tr>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          1 paquete
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          $100.00
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          De 1 a 4 paquetes
         </td>
        </tr>
        <tr>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          5 paquetes
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          $95.00
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          De 5 a 9 paquetes
         </td>
        </tr>
        <tr>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          10 paquetes
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          $90.00
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Desde 10 paquetes
         </td>
        </tr>
@@ -302,19 +302,19 @@
      La lista regular de referencia puede reflejar el tramo mínimo 1 en el precio de catálogo cuando corresponde. Revisa ese precio al finalizar.
     </p>
    </section>
-   <section id="lote">
-    <h2>
+   <section id="lote" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Actualizar precios por lote
     </h2>
     <ol>
-     <li>
+     <li style="margin:7px 0;">
       En la pestaña del producto pulsa
       <strong>
        Actualizar por lote
       </strong>
       .
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Selecciona el alcance:
       <strong>
        Productos seleccionados
@@ -329,10 +329,10 @@
       </strong>
       .
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Elige listas de efectivo. Dejarlas vacías incluye todas las listas de los tramos del alcance; no significa “ninguna lista”.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Introduce el porcentaje:
       <strong>
        5
@@ -343,36 +343,36 @@
       </strong>
       disminuye un 5%. Debe ser mayor que −100. Elige el redondeo: centavos, múltiplos de $0.50 o enteros.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Pulsa
       <strong>
        Generar vista previa
       </strong>
       . Revisa producto, lista, cantidad mínima, precio anterior y precio nuevo.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Si todo es correcto, pulsa
       <strong>
        Aplicar precios revisados
       </strong>
       . Si cambias criterios, genera y revisa otra vista previa. Si otro usuario modifica un tramo después de la vista previa, el asistente exige regenerarla antes de aplicar.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Recarga el POS y verifica efectivo y tarjeta. La lista derivada toma el nuevo precio base automáticamente.
      </li>
     </ol>
-    <figure>
-     <img alt="4. Vista previa de un aumento del 5% sobre el producto seleccionado. La captura no aplica el aumento." loading="lazy" src="captures/04_vista_previa_lote.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="4. Vista previa de un aumento del 5% sobre el producto seleccionado. La captura no aplica el aumento." loading="lazy" src="captures/04_vista_previa_lote.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       4. Vista previa de un aumento del 5% sobre el producto seleccionado. La captura no aplica el aumento.
      </figcaption>
     </figure>
-    <div class="note">
+    <div class="note" style="background-color:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0;">
      La vista previa no cambia precios. Aplicar sí los modifica. No hay un botón de deshacer que restaure automáticamente los importes históricos.
     </div>
    </section>
-   <section id="ejemplos">
-    <h2>
+   <section id="ejemplos" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Ejemplos y comprobación final
     </h2>
     <p>
@@ -382,50 +382,50 @@
      En la validación histórica se seleccionaron los cuatro pilotos GOMLN/PALCOR y se revisaron sus 30 tramos. Después de aplicar se comprobaron F4 y tickets en efectivo y tarjeta; finalmente se restauraron los precios originales.
     </p>
     <ul>
-     <li>
+     <li style="margin:7px 0;">
       Revisa que solo estén seleccionados los productos y listas previstos.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Prueba el mínimo y sus cantidades vecinas para confirmar el cambio de tramo.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Compara el total del ticket completo: con redondeo global, la suma de cotizaciones individuales puede diferir un centavo en los casos piloto.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Para una prueba reversible, conserva primero los valores originales completos. Aplicar −5% no revierte +5%: $100 → $105 → $99.75.
      </li>
     </ul>
    </section>
-   <section id="ayuda">
-    <h2>
+   <section id="ayuda" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Si no aparece una opción
     </h2>
     <ul>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        No veo Tramos o Actualizar por lote:
       </strong>
       revisa versión del módulo y permisos de gestión de productos.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        No encuentro una marca:
       </strong>
       utiliza la marca opcional gestionada por el módulo y confirma su asignación al producto.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        Tarjeta no cambia:
       </strong>
       verifica que la derivada herede de la base correcta y que el POS cargue las reglas recientes.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        El precio no coincide:
       </strong>
       compara la misma compañía, lista, unidad, cantidad y vigencia; distingue precio antes de impuestos de total con impuestos.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        Solo quería consultar:
       </strong>
@@ -433,7 +433,7 @@
      </li>
     </ul>
    </section>
-   <footer>
+   <footer style="padding:24px;color:#526982;font-size:14px;">
     Guía revisada el 30 de noviembre de 2026. Las imágenes muestran productos piloto y pueden variar según permisos, compañía y configuración.
     <a href="https://sayrax.com">
      sayrax.com

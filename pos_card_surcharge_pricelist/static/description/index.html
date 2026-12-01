@@ -11,12 +11,12 @@
   </style>
  </head>
  <body>
-  <main class="guide">
-   <header>
+  <main class="guide" style="max-width:1100px;width:100%;margin:0 auto;padding:18px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.65;color:#243449;box-sizing:border-box;">
+   <header style="padding:24px;border-radius:16px;background-color:#173b64;color:#ffffff;margin-bottom:20px;">
     <p>
      Sayrax · Odoo 20 · Guía de configuración y uso
     </p>
-    <h1>
+    <h1 style="font-size:28px;line-height:1.25;margin:8px 0 16px;color:inherit;overflow-wrap:anywhere;">
      Precios en efectivo y tarjeta
     </h1>
     <p>
@@ -30,51 +30,51 @@
      · Capturas reales de la instancia piloto
     </p>
    </header>
-   <nav aria-label="Contenido">
-    <a href="#alcance">
+   <nav aria-label="Contenido" style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="#alcance" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Qué hace
     </a>
-    <a href="#configuracion">
+    <a href="#configuracion" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Configurar: administrador
     </a>
-    <a href="#uso">
+    <a href="#uso" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Usar: cajero
     </a>
-    <a href="#reglas">
+    <a href="#reglas" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Cómo elige la tarifa
     </a>
-    <a href="#ejemplos">
+    <a href="#ejemplos" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Ejemplos y redondeo
     </a>
-    <a href="#limites">
+    <a href="#limites" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Alcances y solución de dudas
     </a>
    </nav>
-   <section id="alcance">
-    <h2>
+   <section id="alcance" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Qué hace
     </h2>
     <p>
      Permite alternar la lista de precios del pedido entre efectivo y tarjeta. Usa una tarifa derivada para incorporar el recargo al precio de cada producto, manteniendo sus impuestos.
     </p>
     <ul>
-     <li>
+     <li style="margin:7px 0;">
       Botón
       <strong>
        Efectivo / Tarjeta (+2%)
       </strong>
       en la barra superior para cotizar antes de cobrar.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Cambio automático al agregar un método de pago de tarjeta en la pantalla de pago.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Retorno a la tarifa de efectivo al borrar la última línea de pago de tarjeta, o al volver al modo Efectivo desde la barra superior.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Lista específica por método de pago, búsqueda de lista espejo y tarifa predeterminada por caja o compañía.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Marcado y filtro
       <strong>
        Lista Especial TD / Tarjeta
@@ -83,12 +83,12 @@
      </li>
     </ul>
    </section>
-   <section id="configuracion">
-    <h2>
+   <section id="configuracion" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Configurar: administrador
     </h2>
     <ol>
-     <li>
+     <li style="margin:7px 0;">
       En
       <strong>
        Productos → Listas de precios
@@ -103,7 +103,7 @@
       </strong>
       .
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Agrega una regla para todos los productos, basada en
       <strong>
        Otra lista de precios
@@ -114,7 +114,7 @@
       </strong>
       para obtener un aumento del 2%. La regla debe heredar de la base; no copies precios por producto.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       En la configuración de la caja activa
       <strong>
        Recargo Automático por Tarjeta (+2%)
@@ -129,7 +129,7 @@
       </strong>
       . Las listas necesarias deben estar disponibles para esa caja.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       En
       <strong>
        Configuración → Métodos de pago
@@ -144,48 +144,48 @@
       </strong>
       por método.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Si necesitas un valor común, configura
       <strong>
        Tarifa Tarjeta TD por Defecto
       </strong>
       en la compañía. La caja puede conservar su propia selección.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Guarda con los permisos adecuados y recarga el POS para cargar la configuración. Algunos ajustes de la caja requieren que no haya sesión abierta.
      </li>
     </ol>
-    <figure>
-     <img alt="1. Configuración de tarjeta en la caja: activación, sufijo y lista predeterminada." loading="lazy" src="captures/01_configuracion_caja.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="1. Configuración de tarjeta en la caja: activación, sufijo y lista predeterminada." loading="lazy" src="captures/01_configuracion_caja.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       1. Configuración de tarjeta en la caja: activación, sufijo y lista predeterminada.
      </figcaption>
     </figure>
-    <figure>
-     <img alt="2. Lista derivada del piloto: una regla global aplica −2% de descuento sobre la lista base, equivalente a un aumento del 2%." loading="lazy" src="captures/02_regla_tarjeta.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="2. Lista derivada del piloto: una regla global aplica −2% de descuento sobre la lista base, equivalente a un aumento del 2%." loading="lazy" src="captures/02_regla_tarjeta.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       2. Lista derivada del piloto: una regla global aplica −2% de descuento sobre la lista base, equivalente a un aumento del 2%.
      </figcaption>
     </figure>
-    <div class="note">
+    <div class="note" style="background-color:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0;">
      El botón muestra “+2%”, pero el importe real procede de la fórmula de la lista. Si cambias esa fórmula, el texto del botón no modifica ni verifica el porcentaje.
     </div>
    </section>
-   <section id="uso">
-    <h2>
+   <section id="uso" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Usar: cajero
     </h2>
-    <h3>
+    <h3 style="font-size:19px;margin-top:24px;">
      Cotizar desde el mostrador
     </h3>
     <ol>
-     <li>
+     <li style="margin:7px 0;">
       Selecciona la lista de efectivo adecuada para el cliente.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Agrega productos o abre F4 para consultarlos.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Antes de cotizar tarjeta, pulsa
       <strong>
        Efectivo
@@ -196,7 +196,7 @@
       </strong>
       y el pedido cambia de tarifa.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Comunica el
       <strong>
        total del ticket
@@ -204,24 +204,24 @@
       . Pulsa de nuevo para volver a efectivo.
      </li>
     </ol>
-    <h3>
+    <h3 style="font-size:19px;margin-top:24px;">
      Al cobrar
     </h3>
     <p>
      Al agregar una línea de pago de tarjeta se busca la lista correspondiente y se recalcula el pedido. Si el cliente cambia de medio de pago, elimina la línea de tarjeta; cuando ya no queda ninguna, se restaura la tarifa base guardada. Un rechazo del banco por sí solo no sustituye este paso.
     </p>
-    <figure>
-     <img alt="3. Cotización en modo Tarjeta (+2%): el total del ticket ya usa la lista derivada." loading="lazy" src="captures/03_ticket_tarjeta.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="3. Cotización en modo Tarjeta (+2%): el total del ticket ya usa la lista derivada." loading="lazy" src="captures/03_ticket_tarjeta.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       3. Cotización en modo Tarjeta (+2%): el total del ticket ya usa la lista derivada.
      </figcaption>
     </figure>
-    <div class="note">
+    <div class="note" style="background-color:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0;">
      El cambio de tarifa no equivale a aprobar un cobro bancario. La comunicación con Verifone u otra terminal depende del módulo y del método de pago configurados.
     </div>
    </section>
-   <section id="reglas">
-    <h2>
+   <section id="reglas" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Cómo elige la tarifa
     </h2>
     <p>
@@ -246,48 +246,48 @@
      ; excluye nombres de efectivo, transferencia, vales o cliente. Usa el interruptor explícito para que la intención quede clara.
     </p>
    </section>
-   <section id="ejemplos">
-    <h2>
+   <section id="ejemplos" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Ejemplos y redondeo
     </h2>
     <p>
      Ejemplo ilustrativo sin impuestos: precio base $100.00 → tarjeta $102.00. Si un aumento masivo cambia la base a $105.00, la derivada toma $107.10. No necesitas agregar una segunda regla por producto.
     </p>
-    <div class="table-scroll">
-     <table>
+    <div class="table-scroll" style="overflow-x:auto;width:100%;">
+     <table style="width:100%;border-collapse:collapse;font-size:15px;">
       <thead>
        <tr>
-        <th scope="col">
+        <th scope="col" style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;background-color:#edf2f8;">
          Ticket conjunto de cuatro pilotos
         </th>
-        <th scope="col">
+        <th scope="col" style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;background-color:#edf2f8;">
          Efectivo
         </th>
-        <th scope="col">
+        <th scope="col" style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;background-color:#edf2f8;">
          Tarjeta
         </th>
        </tr>
       </thead>
       <tbody>
        <tr>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Precios originales de la validación
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          $606.39
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          $618.53
         </td>
        </tr>
        <tr>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          Aumento temporal +5%
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          $636.70
         </td>
-        <td>
+        <td style="text-align:left;padding:12px;border-bottom:1px solid #dce4ef;vertical-align:top;">
          $649.43
         </td>
        </tr>
@@ -301,44 +301,44 @@
      El POS redondea precios unitarios y recalcula bases e impuestos del conjunto. Por eso multiplicar el total final de efectivo por 1.02 puede no reproducir el total de tarjeta.
     </p>
    </section>
-   <section id="limites">
-    <h2>
+   <section id="limites" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Alcances y solución de dudas
     </h2>
     <ul>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        Pago mixto:
       </strong>
       mientras exista una línea de tarjeta, se aplica la tarifa de tarjeta al pedido completo; no distribuye el recargo proporcionalmente al importe pagado con cada método.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        No aparece el botón:
       </strong>
       revisa el interruptor de la caja y que exista un pedido activo.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        No encuentra tarifa:
       </strong>
       comprueba listas cargadas, compañía, sufijo, marca Especial TD y asignación específica del método.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        Usa una tarifa distinta:
       </strong>
       revisa la prioridad del método de pago y las coincidencias de nombres antes de cambiar precios.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Los impuestos se toman del producto y de la configuración fiscal; no se agrega una línea genérica de comisión.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       La configuración técnica no constituye una certificación legal o fiscal de la política comercial.
      </li>
     </ul>
    </section>
-   <footer>
+   <footer style="padding:24px;color:#526982;font-size:14px;">
     Guía revisada el 30 de noviembre de 2026. Las imágenes muestran productos piloto y pueden variar según permisos, compañía y configuración.
     <a href="https://sayrax.com">
      sayrax.com

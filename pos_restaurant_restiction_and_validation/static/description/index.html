@@ -11,12 +11,12 @@
   </style>
  </head>
  <body>
-  <main class="guide">
-   <header>
+  <main class="guide" style="max-width:1100px;width:100%;margin:0 auto;padding:18px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.65;color:#243449;box-sizing:border-box;">
+   <header style="padding:24px;border-radius:16px;background-color:#173b64;color:#ffffff;margin-bottom:20px;">
     <p>
      Sayrax · Odoo 20 · Guía de configuración y uso
     </p>
-    <h1>
+    <h1 style="font-size:28px;line-height:1.25;margin:8px 0 16px;color:inherit;overflow-wrap:anywhere;">
      Autorizaciones de gerencia: PIN y código remoto
     </h1>
     <p>
@@ -30,28 +30,28 @@
      · Capturas reales de la instancia piloto
     </p>
    </header>
-   <nav aria-label="Contenido">
-    <a href="#alcance">
+   <nav aria-label="Contenido" style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="#alcance" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Qué protege y qué registra
     </a>
-    <a href="#configuracion">
+    <a href="#configuracion" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Configurar una caja
     </a>
-    <a href="#pin">
+    <a href="#pin" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Usar un PIN presencial
     </a>
-    <a href="#otp">
+    <a href="#otp" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Pedir un código remoto por correo
     </a>
-    <a href="#cierre">
+    <a href="#cierre" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Cerrar con arqueo y revisar la auditoría
     </a>
-    <a href="#limites">
+    <a href="#limites" style="display:inline-block;background-color:#ffffff;border:1px solid #c6d5e8;padding:8px 14px;border-radius:8px;text-decoration:none;color:#173b64;margin:4px;">
      Alcances y dudas frecuentes
     </a>
    </nav>
-   <section id="alcance">
-    <h2>
+   <section id="alcance" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Qué protege y qué registra
     </h2>
     <p>
@@ -68,26 +68,26 @@
      </strong>
      . Los registros de Manager Approval relacionan sesión, acción, cajero y gerente cuando están disponibles, y distinguen la vía OTP.
     </p>
-    <div class="limit">
+    <div class="limit" style="background-color:#fff7e7;border-left:4px solid #bc8627;padding:16px;margin:16px 0;">
      WhatsApp aparece en los campos de configuración, pero esta versión solo tiene un punto de extensión para ese canal: no implementa el envío real de mensajes. Para un flujo operativo utiliza correo y valida su entrega. No debe anunciarse Email + WhatsApp como doble entrega garantizada.
     </div>
    </section>
-   <section id="configuracion">
-    <h2>
+   <section id="configuracion" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Configurar una caja
     </h2>
     <ol>
-     <li>
+     <li style="margin:7px 0;">
       En
       <strong>
        Punto de Venta → Configuración → Ajustes
       </strong>
       , selecciona la caja y compañía correctas.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       En el bloque de restricciones activa el control general y marca las operaciones que quieres proteger: líneas, tickets y cierre de sesión.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Configura
       <strong>
        Canal de Notificación: Correo Electrónico
@@ -102,58 +102,58 @@
       </strong>
       , vigencia y plantilla de correo.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Prepara el servidor de correo saliente y comprueba con una prueba autorizada que la plantilla llega al destinatario correcto. Seleccionar un canal o ver el aviso de envío no demuestra por sí solo la entrega.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Configura los empleados y los gerentes autorizados para el POS, con sus PIN. Asignar un destinatario del correo no le concede automáticamente todos los permisos de gerente.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Para el control adicional del cierre, activa el inicio de sesión como empleado y carga empleados con rol gerente. Revisa los permisos y el control de efectivo del POS.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Guarda y recarga la caja antes de validar el flujo con un cajero de prueba.
      </li>
     </ol>
-    <figure>
-     <img alt="1. Interruptor general y controles independientes para líneas, tickets y cierre de sesión." loading="lazy" src="captures/05_configuracion_bloqueos.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="1. Interruptor general y controles independientes para líneas, tickets y cierre de sesión." loading="lazy" src="captures/05_configuracion_bloqueos.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       1. Interruptor general y controles independientes para líneas, tickets y cierre de sesión.
      </figcaption>
     </figure>
-    <figure>
-     <img alt="2. Parámetros OTP: canal, destinatario, vigencia y plantilla. La captura conserva “Ambos” del piloto; para entrega operativa configura correo, pues WhatsApp sigue pendiente de integración. Datos de contacto ocultos." loading="lazy" src="captures/01_configuracion_restricciones.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="2. Parámetros OTP: canal, destinatario, vigencia y plantilla. La captura conserva “Ambos” del piloto; para entrega operativa configura correo, pues WhatsApp sigue pendiente de integración. Datos de contacto ocultos." loading="lazy" src="captures/01_configuracion_restricciones.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       2. Parámetros OTP: canal, destinatario, vigencia y plantilla. La captura conserva “Ambos” del piloto; para entrega operativa configura correo, pues WhatsApp sigue pendiente de integración. Datos de contacto ocultos.
      </figcaption>
     </figure>
-    <div class="limit">
+    <div class="limit" style="background-color:#fff7e7;border-left:4px solid #bc8627;padding:16px;margin:16px 0;">
      La ruta de autorización adicional del cierre se omite cuando no está activo el acceso como empleado, no existe el modelo de empleados cargado o no hay gerentes disponibles. Marcar la restricción de cierre por sí sola no sustituye esos requisitos.
     </div>
    </section>
-   <section id="pin">
-    <h2>
+   <section id="pin" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Usar un PIN presencial
     </h2>
     <ol>
-     <li>
+     <li style="margin:7px 0;">
       El cajero inicia la operación protegida.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Cuando aparece
       <strong>
        Autorización Requerida
       </strong>
       , revisa qué producto o ticket se pretende eliminar.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Elige
       <strong>
        Ingresar PIN
       </strong>
       . El gerente introduce su PIN directamente; el nuevo flujo no requiere elegirlo de una lista desplegable.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Con una autorización válida continúa la operación; si el PIN es incorrecto, se muestra el error. Pulsa
       <strong>
        Cancelar
@@ -165,15 +165,15 @@
       en el teclado de PIN si no debes continuar.
      </li>
     </ol>
-    <figure>
-     <img alt="3. Diálogo real del módulo abierto para una demostración controlada: elegir PIN, solicitar código remoto o cancelar." loading="lazy" src="captures/02_autorizacion.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="3. Diálogo real del módulo abierto para una demostración controlada: elegir PIN, solicitar código remoto o cancelar." loading="lazy" src="captures/02_autorizacion.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       3. Diálogo real del módulo abierto para una demostración controlada: elegir PIN, solicitar código remoto o cancelar.
      </figcaption>
     </figure>
-    <figure>
-     <img alt="4. Entrada del PIN en la demostración, cancelada sin introducir ni validar credenciales." loading="lazy" src="captures/03_ingresar_pin.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="4. Entrada del PIN en la demostración, cancelada sin introducir ni validar credenciales." loading="lazy" src="captures/03_ingresar_pin.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       4. Entrada del PIN en la demostración, cancelada sin introducir ni validar credenciales.
      </figcaption>
     </figure>
@@ -181,44 +181,44 @@
      Los flujos distinguen cajero y gerente. Por ejemplo, el rol gerente puede evitar la solicitud al borrar una línea, mientras que la cancelación de ticket puede pedir confirmar su propio PIN. Valida la configuración con el rol de cajero: probar solo como administrador no demuestra que el bloqueo funcione para los demás.
     </p>
    </section>
-   <section id="otp">
-    <h2>
+   <section id="otp" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Pedir un código remoto por correo
     </h2>
     <ol>
-     <li>
+     <li style="margin:7px 0;">
       Desde el aviso de autorización pulsa
       <strong>
        Solicitar Código Remoto
       </strong>
       . Esta acción genera el código y solicita el envío al correo configurado.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       El gerente revisa el detalle de la operación en su correo y comunica el código únicamente si la autoriza.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       El cajero introduce los
       <strong>
        seis dígitos
       </strong>
       dentro de la vigencia configurada.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       El sistema comprueba caja, sesión, tipo de operación, código, vencimiento y que no se haya usado. Si es válido, lo consume y registra la aprobación.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Si venció o ya fue usado, solicita otro. Pedir uno nuevo invalida los anteriores no usados para esa sesión y tipo de acción.
      </li>
     </ol>
     <p>
      El destinatario se resuelve primero desde el correo explícito de la caja; después desde el correo laboral del gerente asignado y, como último recurso, desde el correo de la compañía. Configura un correo explícito para evitar destinatarios inesperados.
     </p>
-    <div class="note">
+    <div class="note" style="background-color:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0;">
      El código está asociado a la sesión y al tipo de acción; el detalle sirve para informar al gerente, no debe confundirse con una firma criptográfica del contenido exacto de la línea. No compartas el PIN permanente por correo o chat.
     </div>
    </section>
-   <section id="cierre">
-    <h2>
+   <section id="cierre" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Cerrar con arqueo y revisar la auditoría
     </h2>
     <p>
@@ -242,51 +242,51 @@
      </strong>
      permite revisar estas operaciones. Limita la consulta del historial a personal autorizado.
     </p>
-    <figure>
-     <img alt="5. Historial de aprobaciones. Las identidades y cualquier código se ocultan; las filas de muestra de Odoo no representan autorizaciones ejecutadas para esta guía." loading="lazy" src="captures/04_historial_aprobaciones.png" style="max-width:100%;height:auto"/>
-     <figcaption>
+    <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
+     <img alt="5. Historial de aprobaciones. Las identidades y cualquier código se ocultan; las filas de muestra de Odoo no representan autorizaciones ejecutadas para esta guía." loading="lazy" src="captures/04_historial_aprobaciones.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
+     <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">
       5. Historial de aprobaciones. Las identidades y cualquier código se ocultan; las filas de muestra de Odoo no representan autorizaciones ejecutadas para esta guía.
      </figcaption>
     </figure>
    </section>
-   <section id="limites">
-    <h2>
+   <section id="limites" style="background-color:#ffffff;padding:20px;border:1px solid #dce4ef;border-radius:12px;margin:20px 0;">
+    <h2 style="font-size:24px;line-height:1.3;color:#173b64;margin:0 0 16px;">
      Alcances y dudas frecuentes
     </h2>
     <ul>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        No llega el correo:
       </strong>
       comprueba destinatario efectivo, plantilla, servidor y cola de correo. Un aviso del POS no acredita la recepción.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        Código rechazado:
       </strong>
       puede haber vencido, haberse usado, pertenecer a otra caja/sesión/acción o quedar invalidado por una nueva solicitud.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        No aparece la restricción:
       </strong>
       revisa interruptor general, control específico, empleados cargados y rol actual.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       <strong>
        Disminuir cantidad:
       </strong>
       la protección de líneas está conectada al flujo de borrado con Backspace; no es una garantía general de aprobación para cualquier cambio de cantidad o precio.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       El módulo no sustituye los permisos de Odoo, las reglas multiempresa ni la auditoría contable. Tampoco garantiza un correo posterior por cada borrado autorizado.
      </li>
-     <li>
+     <li style="margin:7px 0;">
       Las capturas de esta guía muestran configuración, solicitud y consulta. No se enviaron códigos, no se introdujeron PIN y no se cerró ninguna caja para obtenerlas.
      </li>
     </ul>
    </section>
-   <footer>
+   <footer style="padding:24px;color:#526982;font-size:14px;">
     Guía revisada el 30 de noviembre de 2026. Las imágenes muestran productos piloto y pueden variar según permisos, compañía y configuración.
     <a href="https://sayrax.com">
      sayrax.com
