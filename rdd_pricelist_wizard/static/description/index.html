@@ -144,46 +144,19 @@
      Asignar niveles y consultar precios
     </h2>
     <ol>
-     <li style="margin:7px 0;">
-      Abre el producto y pulsa
-      <strong>
-       Asignar a Listas de Precios
-      </strong>
-      ,
-      <strong>
-       Asignar en Listas
-      </strong>
-      o el acceso
-      <strong>
-       En Listas
-      </strong>
-      .
-     </li>
-     <li style="margin:7px 0;">
-      Consulta
-      <strong>
-       Precios Actuales del Producto
-      </strong>
-      para conocer las reglas existentes.
-     </li>
-     <li style="margin:7px 0;">
-      Regresa a
-      <strong>
-       Mayoreo y Promociones
-      </strong>
-      . Captura el precio regular y selecciona las listas base destino.
-     </li>
-     <li style="margin:7px 0;">
-      Si procede, activa mayoreo, precio y cantidad mínima; o promoción, precio y listas de promoción.
-     </li>
-     <li style="margin:7px 0;">
-      Revisa márgenes y destinos antes de pulsar
-      <strong>
-       Guardar y Asignar Precios
-      </strong>
-      . Para solo consultar, cancela el asistente.
-     </li>
+     <li>Abre el producto y pulsa <strong>Asignar a Listas de Precios</strong>. Comprueba la compañía, unidad y costo estándar. Si el costo es cero, configúralo antes de calcular por margen.</li>
+     <li>Elige <strong>Capturar precio</strong> para escribir el importe y consultar su margen, o <strong>Capturar margen (%)</strong> para escribir el porcentaje y obtener el precio. Escribe <strong>20 para 20%</strong>.</li>
+     <li>Selecciona las listas base que quieres modificar. Revisa los destinos sugeridos: no se propaga a todas las sucursales automáticamente.</li>
+     <li>Mayoreo es opcional y empieza desactivado. Si lo necesitas, indica cantidad mínima mayor que 1 y su precio o margen. Para gramos o tramos fraccionales usa la tabla <strong>Tramos y niveles</strong> de la ficha.</li>
+     <li>Promoción también es opcional. Actívala y selecciona sus listas específicas, además de su precio o margen.</li>
+     <li>Comprueba los resultados y pulsa <strong>Aplicar a las listas seleccionadas</strong>. Para solo consultar, pulsa Cancelar. Las reglas existentes se consultan en <strong>Consultar reglas actuales</strong>.</li>
     </ol>
+    <div class="note" style="background-color:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0;">
+     <strong>La misma fórmula de Odoo 18:</strong> precio = costo / (1 − margen / 100). Con costo $80 y margen 20%, el precio es $100; con precio $100, el margen es 20%. Un margen negativo indica venta por debajo del costo. El margen debe ser menor que 100%.
+    </div>
+    <div class="limit" style="background-color:#fff7e7;border-left:4px solid #d99720;padding:16px;margin:16px 0;">
+     Al aplicar se modifica también el precio de venta de la ficha. Se conservan los otros tramos; se actualizan los que coincidan con lista y cantidad. El cálculo por margen usa el costo actual y guarda un precio fijo: no configura una fórmula que cambie automáticamente con compras futuras. Los impuestos y el redondeo del ticket siguen las reglas del POS. Las capturas siguientes muestran el diseño anterior como referencia; los pasos de esta sección describen el nuevo asistente.
+    </div>
     <figure style="margin:24px 0;background-color:#f7f9fc;border:1px solid #dce4ef;border-radius:10px;padding:12px;">
      <img alt="1. Asistente de asignación: precio regular, costo de referencia, mayoreo, promociones y listas destino." loading="lazy" src="captures/01_asignar_precios.png" style="max-width:100%;height:auto;display:block;width:100%;max-width:100%;height:auto;border-radius:6px;"/>
      <figcaption style="font-size:14px;color:#4b5f77;margin-top:12px;">

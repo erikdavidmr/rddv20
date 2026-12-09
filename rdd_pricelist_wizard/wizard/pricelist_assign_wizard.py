@@ -3,6 +3,7 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 import logging
+import math
 
 _logger = logging.getLogger(__name__)
 
@@ -41,6 +42,11 @@ class RddPricelistAssignWizard(models.TransientModel):
         readonly=True,
     )
 
+    pricing_mode = fields.Selection([
+        ('price', 'Capturar precio'), ('margin', 'Capturar margen (%)'),
+    ], string='¿Cómo quieres calcular?', default='price', required=True,
+       help='Margen sobre venta: precio = costo / (1 - margen / 100). Escribe 20 para 20%.')
+
     # Precios a configurar
     regular_price = fields.Float(
         string='Precio Regular / Menudeo ($)',
@@ -50,15 +56,15 @@ class RddPricelistAssignWizard(models.TransientModel):
     )
     regular_margin = fields.Float(
         string='Margen Regular (%)',
-        compute='_compute_margins',
-        readonly=True,
+        digits=(16, 2),
+        help='Margen sobre venta: escribe 20 para 20%. No es incremento sobre costo.',
     )
 
     # Mayoreo
     apply_wholesale = fields.Boolean(
         string='¿Asignar Precio Mayoreo?',
-        default=True,
-        help='Habilita un precio preferencial por volumen.',
+        default=False,
+        help='Actívalo solo si necesitas otro precio desde una cantidad mínima.',
     )
     wholesale_price = fields.Float(
         string='Precio Mayoreo ($)',
@@ -71,13 +77,13 @@ class RddPricelistAssignWizard(models.TransientModel):
     )
     wholesale_margin = fields.Float(
         string='Margen Mayoreo (%)',
-        compute='_compute_margins',
-        readonly=True,
+        digits=(16, 2),
+        help='Margen sobre venta: escribe 20 para 20%. No es incremento sobre costo.',
     )
 
     # Promoción / Día especial
     apply_promo = fields.Boolean(
-        string='¿Asignar Precio Promoción (Miércoles)?',
+        string='Agregar precio de promoción',
         default=False,
         help='Habilita una excepción de precio para listas de promoción o días específicos.',
     )
@@ -87,8 +93,8 @@ class RddPricelistAssignWizard(models.TransientModel):
     )
     promo_margin = fields.Float(
         string='Margen Promoción (%)',
-        compute='_compute_margins',
-        readonly=True,
+        digits=(16, 2),
+        help='Margen sobre venta: escribe 20 para 20%. No es incremento sobre costo.',
     )
     promo_pricelist_ids = fields.Many2many(
         'product.pricelist',
@@ -171,13 +177,63 @@ class RddPricelistAssignWizard(models.TransientModel):
                 rec.cost_price = 0.0
                 rec.current_sale_price = 0.0
 
-    @api.depends('cost_price', 'regular_price', 'wholesale_price', 'promo_price')
-    def _compute_margins(self):
+    def _pricing_values(self, values):
+        """Normalize UI and RPC values using O18 margin-on-sales semantics."""
+        def value(name, default=False):
+            return values.get(name, self[name] if self else default)
+
+        mode = value('pricing_mode', 'price')
+        product_id = value('product_tmpl_id')
+        product = self.env['product.template'].browse(product_id.id if hasattr(product_id, 'id') else product_id)
+        cost = product.with_company(product.company_id or self.env.company).standard_price if product else 0
+        result = {}
+        for prefix, enabled in [('regular', True), ('wholesale', value('apply_wholesale')),
+                                ('promo', value('apply_promo'))]:
+            if not enabled:
+                continue
+            price = value(prefix + '_price', 0) or 0
+            margin = value(prefix + '_margin', 0) or 0
+            if not math.isfinite(price) or not math.isfinite(margin):
+                raise UserError(_('El precio y el margen deben ser números finitos.'))
+            if mode == 'margin':
+                if not math.isfinite(cost) or cost <= 0:
+                    raise UserError(_('Para calcular por margen, configura primero un costo estándar mayor que cero en la compañía actual.'))
+                if margin >= 100:
+                    raise UserError(_('El margen sobre venta debe ser menor que 100%. Escribe 20 para 20%.'))
+                result[prefix + '_price'] = cost / (1 - margin / 100)
+            else:
+                result[prefix + '_margin'] = (price - cost) / price * 100 if price > 0 else 0
+        return result
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        normalized = []
+        for vals in vals_list:
+            vals = dict(vals)
+            for name in ('product_tmpl_id', 'pricing_mode'):
+                if name not in vals and 'default_' + name in self.env.context:
+                    vals[name] = self.env.context['default_' + name]
+            vals.update(self.browse()._pricing_values(vals))
+            normalized.append(vals)
+        return super().create(normalized)
+
+    def write(self, vals):
         for rec in self:
-            cost = rec.cost_price or 0.0
-            rec.regular_margin = ((rec.regular_price - cost) / rec.regular_price * 100.0) if rec.regular_price > 0 else 0.0
-            rec.wholesale_margin = ((rec.wholesale_price - cost) / rec.wholesale_price * 100.0) if rec.wholesale_price > 0 else 0.0
-            rec.promo_margin = ((rec.promo_price - cost) / rec.promo_price * 100.0) if rec.promo_price > 0 else 0.0
+            normalized = dict(vals)
+            normalized.update(rec._pricing_values(normalized))
+            super(RddPricelistAssignWizard, rec).write(normalized)
+        return True
+
+    @api.onchange('pricing_mode', 'product_tmpl_id', 'regular_price', 'regular_margin',
+                  'wholesale_price', 'wholesale_margin', 'promo_price', 'promo_margin',
+                  'apply_wholesale', 'apply_promo')
+    def _onchange_pricing(self):
+        for rec in self:
+            vals = {name: rec[name] for name in (
+                'pricing_mode', 'regular_price', 'regular_margin', 'wholesale_price',
+                'wholesale_margin', 'promo_price', 'promo_margin', 'apply_wholesale', 'apply_promo')}
+            vals['product_tmpl_id'] = rec.product_tmpl_id.id
+            rec.update(rec._pricing_values(vals))
 
     @api.depends('product_tmpl_id')
     def _compute_existing_rules(self):
@@ -255,6 +311,11 @@ class RddPricelistAssignWizard(models.TransientModel):
         self.ensure_one()
         if not self.product_tmpl_id:
             raise UserError(_('Por favor seleccione un producto.'))
+        self.write({})  # Server-side validation, independent of onchange.
+        if not self.target_pricelist_ids:
+            raise UserError(_('Selecciona al menos una lista base de destino.'))
+        if self.apply_promo and not self.promo_pricelist_ids:
+            raise UserError(_('Selecciona las listas donde aplicarás la promoción.'))
         if self.regular_price <= 0:
             raise UserError(_('El precio regular debe ser mayor a 0.'))
 
