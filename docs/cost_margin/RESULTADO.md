@@ -9,3 +9,9 @@ Validación en rddv20v1_tiers_test: 3 escenarios nuevos, 20 regresiones de tramo
 Por debajo del primer umbral existente sigue aplicando la regla de respaldo nativa; no se crean umbrales nuevos. La ficha list_price es una referencia de catálogo, no el origen de las reglas por costo. Refrescar el POS después de cambios de configuración/costos para no trabajar con datos locales anteriores.
 
 PUC está implementado dentro de rdd_module, junto con seguridad de cajas/sucursales, horarios y personalizaciones. El wizard depende de rdd_module. No desinstalar rdd_module para retirar PUC: se requiere separar o retirar expresamente campos, grupos, vistas, carga POS y overrides antiguos, tras inventariar reglas ajenas que lo usen. No se desinstaló ningún módulo.
+
+## Despliegue
+
+Código f08383e publicado y aplicado mediante git pull; módulo 20.0.1.4.0. Respaldo de PostgreSQL/filestore con catálogos verificados: /opt/sayrax/backups/rddv20v1/wizard-margin-20261209T231939Z.
+
+La instancia tenía 29 tramos (PALCOR paquete tenía cinco), no los 30 históricos; no se recreó el faltante. Se convirtieron esos 29 conservando IDs. Las 260 cotizaciones originales difieren como máximo en precisión de coma flotante (<1e-7); costos, catálogo, reglas de tarjeta y reglas ajenas iguales a instantánea. No se hicieron cambios temporales de costo en la base principal. No hay módulos instalados cuyo nombre contenga puc; dependencia instalada de rdd_module: rdd_pricelist_wizard.

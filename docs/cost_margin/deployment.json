@@ -1,0 +1,17 @@
+{
+  "database": "rddv20v1_20",
+  "tiers_converted": 29,
+  "rules_ids_preserved": true,
+  "costs_catalog_preserved": true,
+  "card_rules_preserved": true,
+  "price_comparisons": 260,
+  "max_price_difference": 1.4210854715202004e-14,
+  "installed_puc_modules": [],
+  "installed_rdd_dependents": [
+    "rdd_pricelist_wizard"
+  ],
+  "code_commit": "f08383e",
+  "version": "20.0.1.4.0",
+  "backup": "/opt/sayrax/backups/rddv20v1/wizard-margin-20261209T231939Z",
+  "qa_tests": 30
+}
