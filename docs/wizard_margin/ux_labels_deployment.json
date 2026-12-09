@@ -1,0 +1,36 @@
+{
+  "database": "rddv20v1_20",
+  "module_version": "20.0.1.3.1",
+  "prices_unchanged": 260,
+  "view_updated": true,
+  "onchange_checks": [
+    {
+      "product": "PILOT-GOMLN-GNL",
+      "cost": 63.31666666666667,
+      "margin": 20,
+      "price": 79.15
+    },
+    {
+      "product": "PILOT-GOMLN-PAQ",
+      "cost": 63.31666666666667,
+      "margin": 20,
+      "price": 79.15
+    },
+    {
+      "product": "PILOT-PALCOR-GNL",
+      "cost": 61.59,
+      "margin": 20,
+      "price": 76.99
+    },
+    {
+      "product": "PILOT-PALCOR-PAQ",
+      "cost": 61.59,
+      "margin": 20,
+      "price": 76.99
+    }
+  ],
+  "code_commit": "0ad7252",
+  "backup": "/opt/sayrax/backups/rddv20v1/wizard-margin-20261209T194600Z",
+  "change": "Nombres, ayudas visibles y guía; sin cambios de cálculo",
+  "qa_tests": 7
+}
