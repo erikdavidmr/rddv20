@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'RDD - Asistente de Asignación de Precios',
-    'version': '20.0.1.3.1',
+    'version': '20.0.1.4.0',
     'summary': 'Asistente rápido para asignar precios regulares, mayoreo y promociones a listas base y derivadas.',
     'category': 'Sales/Point of Sale',
     'author': 'Sayrax / RDD',

@@ -60,7 +60,7 @@ class MassPriceUpdate(models.TransientModel):
         if not tiers:
             raise UserError(_('No hay tramos para los filtros seleccionados.'))
         self.write({
-            'line_ids': [Command.clear()] + [Command.create({'tier_id': t.id, 'old_price': t.price, 'new_price': self._new_price(t.price), 'tier_write_date': t.write_date, 'product_tmpl_id': t.product_tmpl_id.id, 'pricelist_id': t.pricelist_id.id, 'min_quantity': t.min_quantity, 'currency_id': t.currency_id.id}) for t in tiers],
+            'line_ids': [Command.clear()] + [Command.create({'tier_id': t.id, 'old_price': t.current_price, 'new_price': self._new_price(t.current_price), 'tier_write_date': t.write_date, 'product_tmpl_id': t.product_tmpl_id.id, 'pricelist_id': t.pricelist_id.id, 'min_quantity': t.min_quantity, 'currency_id': t.currency_id.id}) for t in tiers],
             'preview_signature': self._signature(), 'preview_tier_ids': tiers.ids, 'state': 'preview',
         })
         return self._reopen()
@@ -75,9 +75,9 @@ class MassPriceUpdate(models.TransientModel):
         # Lock in a stable order and discard cached values before checking the
         # preview. This prevents overwriting a concurrent price edit.
         self.env.cr.execute('SELECT id FROM rdd_product_price_tier WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(tiers.ids)])
-        tiers.invalidate_recordset(['price', 'write_date'])
+        tiers.invalidate_recordset(['price', 'current_price', 'cost_price', 'write_date'])
         for line in self.line_ids:
-            if (line.tier_id.price != line.old_price or line.tier_id.write_date != line.tier_write_date
+            if (line.tier_id.current_price != line.old_price or line.tier_id.write_date != line.tier_write_date
                     or line.tier_id.product_tmpl_id != line.product_tmpl_id
                     or line.tier_id.pricelist_id != line.pricelist_id
                     or line.tier_id.min_quantity != line.min_quantity

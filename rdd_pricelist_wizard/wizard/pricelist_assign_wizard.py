@@ -266,7 +266,7 @@ class RddPricelistAssignWizard(models.TransientModel):
                 elif comp == 'discount':
                     price_str = f"-{it.price_discount}% (Dto)"
                 elif comp == 'markup':
-                    price_str = f"+{abs(it.price_discount)}% (Margen)"
+                    price_str = (f"{it.markup_rdd:.2f}% margen sobre venta (costo actual)" if it.rdd_price_tier_id else f"+{abs(it.price_discount):.2f}% sobre la base")
                 else:
                     price_str = str(comp)
 
@@ -322,23 +322,26 @@ class RddPricelistAssignWizard(models.TransientModel):
         Tier = self.env['rdd.product.price.tier']
         company = self.product_tmpl_id.company_id or self.env.company
 
-        def upsert(pricelist, quantity, price):
+        def upsert(pricelist, quantity, price, margin):
             tier = Tier.search([('product_tmpl_id', '=', self.product_tmpl_id.id), ('pricelist_id', '=', pricelist.id), ('min_quantity', '=', quantity)])
+            values = {'price': price}
+            if self.pricing_mode == 'margin':
+                values.update({'margin_basis': margin, 'cost_based': True})
             if tier:
-                tier.write({'price': price})
+                tier.write(values)
             else:
-                Tier.create({'product_tmpl_id': self.product_tmpl_id.id, 'company_id': company.id, 'pricelist_id': pricelist.id, 'min_quantity': quantity, 'price': price})
+                Tier.create(dict(values, product_tmpl_id=self.product_tmpl_id.id, company_id=company.id, pricelist_id=pricelist.id, min_quantity=quantity))
 
         for pl in self.target_pricelist_ids:
-            upsert(pl, 1, self.regular_price)
+            upsert(pl, 1, self.regular_price, self.regular_margin)
             if self.apply_wholesale:
                 if self.wholesale_price <= 0 or self.wholesale_min_qty <= 1:
                     raise UserError(_('Mayoreo requiere precio positivo y cantidad mayor que 1.'))
-                upsert(pl, self.wholesale_min_qty, self.wholesale_price)
+                upsert(pl, self.wholesale_min_qty, self.wholesale_price, self.wholesale_margin)
         if self.apply_promo:
             if self.promo_price <= 0:
                 raise UserError(_('El precio de promoción debe ser positivo.'))
             for pl in self.promo_pricelist_ids:
-                upsert(pl, 1, self.promo_price)
+                upsert(pl, 1, self.promo_price, self.promo_margin)
         self.product_tmpl_id.list_price = self.regular_price
         return {'type': 'ir.actions.act_window_close'}

@@ -37,7 +37,8 @@ class TierRegression(unittest.TestCase):
         t=self.tier();old=self.rules().id
         t.write({'price':11,'min_quantity':5,'pricelist_id':70})
         self.assertEqual(self.rules().id,old)
-        self.assertEqual((self.rules().fixed_price,self.rules().min_quantity,self.rules().pricelist_id.id),(11,5,70))
+        self.assertEqual((self.rules().compute_price,self.rules().min_quantity,self.rules().pricelist_id.id),('markup',5,70))
+        self.assertAlmostEqual(self.env['product.pricelist'].browse(70)._get_product_price(self.p.product_variant_id,5),11)
         t.unlink();self.assertFalse(self.rules())
     def test_unowned_and_dated_rules_survive(self):
         rule=self.Item.create({'pricelist_id':69,'product_tmpl_id':self.p.id,'applied_on':'1_product','compute_price':'fixed','fixed_price':22,'min_quantity':2})
@@ -49,7 +50,7 @@ class TierRegression(unittest.TestCase):
         r.invalidate_recordset(['fixed_price'])
         self.p.action_import_price_tiers();self.p.action_import_price_tiers()
         self.assertEqual(len(self.p.price_tier_ids),1)
-        self.assertEqual(self.rules().id,r.id);self.assertEqual(r.fixed_price,10.123456)
+        self.assertEqual(self.rules().id,r.id);self.assertEqual(r.compute_price,'markup');self.assertAlmostEqual(self.env['product.pricelist'].browse(69)._get_product_price(self.p.product_variant_id,1),10.123456)
     def test_import_ambiguous_duplicates_rejected(self):
         for v in [10,11]: self.Item.create({'pricelist_id':69,'product_tmpl_id':self.p.id,'applied_on':'1_product','compute_price':'fixed','fixed_price':v,'min_quantity':1})
         with self.cr.savepoint(),self.assertRaises(UserError):self.p.action_import_price_tiers()
@@ -58,7 +59,8 @@ class TierRegression(unittest.TestCase):
         t=self.tier(price=10)
         self.assertEqual(t.cost_price,6);self.assertAlmostEqual(t.margin,40)
         self.p.standard_price=7
-        self.assertEqual(t.cost_price,7);self.assertAlmostEqual(t.margin,30)
+        self.assertEqual(t.cost_price,7);self.assertAlmostEqual(t.margin,40)
+        self.assertAlmostEqual(t.current_price,7/.6)
     def test_invalid_and_card_lists(self):
         for vals in [{'min_quantity':-1},{'price':-1},{'price':float('nan')},{'pricelist_id':73}]:
             with self.assertRaises((ValidationError,UserError)),self.cr.savepoint():
@@ -70,7 +72,7 @@ class TierRegression(unittest.TestCase):
         self.tier();self.rules().unlink();self.p.action_sync_price_tiers()
         self.assertEqual(len(self.rules()),1)
     def test_copy_has_independent_rules(self):
-        self.tier();p2=self.p.copy({'name':'TEST tramos copia'})
+        self.tier();p2=self.p.copy({'name':'TEST tramos copia','standard_price':6})
         self.assertEqual(len(p2.price_tier_ids),1)
         self.assertNotEqual(self.rules().id,self.rules(p2).id)
     def mass(self,**vals):
@@ -79,7 +81,7 @@ class TierRegression(unittest.TestCase):
     def test_mass_preview_apply_and_stale_detection(self):
         t=self.tier(price=10.1);w=self.mass();w.action_preview()
         self.assertEqual(t.price,10.1);self.assertEqual(w.line_ids.new_price,10.5)
-        w.action_apply();self.assertEqual(t.price,10.5);self.assertEqual(self.rules().fixed_price,10.5)
+        w.action_apply();self.assertEqual(t.price,10.5);self.assertAlmostEqual(self.env['product.pricelist'].browse(69)._get_product_price(self.p.product_variant_id,1),10.5)
         w=self.mass();w.action_preview();t.price=12
         with self.assertRaises(UserError),self.cr.savepoint():w.action_apply()
     def test_mass_brand_category_and_list_filters(self):
@@ -87,8 +89,8 @@ class TierRegression(unittest.TestCase):
         self.p.rdd_brand_id=brand;self.tier(price=10);self.tier(price=20,pl=70)
         w=self.mass(scope='brand',brand_id=brand.id,pricelist_ids=[Command.set([70])],rounding='cent')
         w.action_preview();self.assertEqual(len(w.line_ids),1);w.action_apply()
-        self.assertEqual(self.rules().filtered(lambda r:r.pricelist_id.id==70).fixed_price,21)
-        self.assertEqual(self.rules().filtered(lambda r:r.pricelist_id.id==69).fixed_price,10)
+        self.assertAlmostEqual(self.env['product.pricelist'].browse(70)._get_product_price(self.p.product_variant_id,1),21)
+        self.assertAlmostEqual(self.env['product.pricelist'].browse(69)._get_product_price(self.p.product_variant_id,1),10)
     def test_real_pilot_four_steps_and_card_with_rollback(self):
         pilot=self.env['product.template'].browse(5865)
         pilot.action_import_price_tiers()

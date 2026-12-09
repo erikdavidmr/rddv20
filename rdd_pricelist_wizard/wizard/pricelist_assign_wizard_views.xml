@@ -56,7 +56,7 @@
                             <div class="o_row" invisible="not apply_promo"><field name="promo_margin" readonly="pricing_mode == 'price'" force_save="1"/><span>%</span></div>
                         </group>
                     </group>
-                    <div class="alert alert-warning" role="note">Al guardar se actualiza el precio de venta de la ficha y los tramos indicados. Los demás tramos se conservan. El margen calcula el precio con el costo actual: no convierte las reglas en fórmulas de actualización automática por costo.</div>
+                    <div class="alert alert-warning" role="note">Al guardar se actualiza el precio de venta de la ficha y los tramos indicados. Los demás tramos se conservan. Los tramos conservan el margen y calculan el precio con el costo estándar actual de la compañía. Si cambia el costo, cambia el precio; tarjeta hereda su incremento.</div>
                     <notebook><page string="Consultar reglas actuales"><field name="existing_rules_html" nolabel="1"/></page></notebook>
                 </sheet>
 

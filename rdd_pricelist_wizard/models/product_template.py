@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
+import math
 
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
@@ -46,8 +47,8 @@ class ProductTemplate(models.Model):
             tier = product.price_tier_ids.filtered(lambda t: t.pricelist_id == product.tier_regular_pricelist_id and t.min_quantity == 1)
             if tier:
                 currency = product.with_company(tier.company_id).currency_id
-                price = tier.currency_id._convert(tier.price, currency, tier.company_id, fields.Date.context_today(product), round=False)
-                if product.list_price != price:
+                price = tier.currency_id._convert(tier.current_price, currency, tier.company_id, fields.Date.context_today(product), round=False)
+                if not math.isclose(product.list_price, price, rel_tol=0, abs_tol=1e-9):
                     product.list_price = price
 
     def _sync_price_tiers_to_pricelists(self):

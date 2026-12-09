@@ -55,7 +55,7 @@
                             <field name="min_quantity"/>
                             <field name="currency_id" column_invisible="True"/>
                             <field name="cost_price" optional="show"/>
-                            <field name="price" widget="monetary"/>
+                            <field name="current_price" widget="monetary"/>
                             <field name="margin" string="Margen (%)"/>
                         </list>
                     </field>
