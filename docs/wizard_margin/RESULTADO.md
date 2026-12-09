@@ -2,7 +2,7 @@
 
 ## Cambio
 
-Repositorio rddv20_repo; módulo rdd_pricelist_wizard 20.0.1.3.0. Implementación local y candidato cargado únicamente en rddv20v1_tiers_test. No se modificó el checkout ni se actualizó el módulo de la base principal.
+Repositorio rddv20_repo; módulo rdd_pricelist_wizard 20.0.1.3.0. Validación inicial en rddv20v1_tiers_test y posterior despliegue autorizado en rddv20v1_20; ver comprobación final al pie.
 
 La fórmula fue contrastada con rddv18/rdd_module/models/pricelist.py: O18 obtiene un incremento equivalente mediante (100 / (1 - margen / 100)) - 100. Aplicado al costo equivale a precio = costo / (1 - margen / 100). La inversa es margen = (precio - costo) / precio * 100.
 
@@ -27,4 +27,8 @@ El margen calcula y guarda precio fijo al aplicar. No se implementó el compromi
 
 La prueba visual en navegador no pudo iniciarse: Chrome DevTools del IDE busca /opt/google/chrome/chrome, inexistente. Se consultó al usuario el uso del Chromium de pruebas conforme a la instrucción del skill. No se afirma validación visual, capturas nuevas ni aceptación UX de usuario. La validación actual de interfaz es de XML/estructura/onchange del servidor.
 
-No se hizo commit/push ni despliegue en la base principal en esta tarea.
+## Despliegue autorizado posterior
+
+Código 111b7fe publicado en GitHub y aplicado con git pull en rddv20v1. Se actualizó únicamente rdd_pricelist_wizard a 20.0.1.3.0 y se reinició el servicio. Respaldo previo de PostgreSQL y filestore con catálogos verificados: /opt/sayrax/backups/rddv20v1/wizard-margin-20261209T193713Z.
+
+Comprobación ORM de solo lectura sobre rddv20v1_20: vista nueva instalada, sin widget percentage; cálculo por margen y precio sobre pseudorregistros de los cuatro pilotos; 260 precios, reglas, costos y catálogo idénticos a la instantánea anterior. No se guardaron wizards ni precios. El usuario realizará la aceptación visual en https://rddv20v1.sayrax.com/ desde ficha de producto → Asignar a Listas de Precios, con compañía San Juan seleccionada. Detalles en deployment.json.
