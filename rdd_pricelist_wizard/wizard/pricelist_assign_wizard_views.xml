@@ -36,17 +36,21 @@
                         <div class="text-warning" colspan="2" invisible="regular_margin &gt;= 0">El precio regular está por debajo del costo. Revisa antes de guardar.</div>
                     </group>
                     <group string="Opcional: otros precios">
-                        <group string="Mayoreo">
-                            <field name="apply_wholesale" string="Agregar un tramo por cantidad"/>
+                        <group string="Según la cantidad comprada">
+                            <field name="apply_wholesale"/>
+                            <div class="text-muted" colspan="2">Agrega un tramo en las mismas listas base seleccionadas arriba; no elige automáticamente una lista de mayoreo. El precio es por unidad, en la unidad del producto (pieza, paquete o kg).</div>
+                            <div class="text-muted" colspan="2">Ejemplo: desde 3 paquetes, cada paquete cuesta $88.89. Si capturas margen, se calcula igual que el regular: costo ÷ (1 − margen / 100).</div>
                             <field name="wholesale_min_qty" string="Desde esta cantidad" invisible="not apply_wholesale"/>
                             <field name="wholesale_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="pricing_mode == 'margin'" force_save="1" invisible="not apply_wholesale"/>
                             <label for="wholesale_margin" string="Margen sobre venta" invisible="not apply_wholesale"/>
                             <div class="o_row" invisible="not apply_wholesale"><field name="wholesale_margin" readonly="pricing_mode == 'price'" force_save="1"/><span>%</span></div>
                             <div class="text-muted" colspan="2" invisible="not apply_wholesale">Se agrega a las mismas listas base. La cantidad debe ser mayor que 1, en la unidad del producto.</div>
                         </group>
-                        <group string="Promoción">
+                        <group string="En listas diferentes">
                             <field name="apply_promo"/>
-                            <field name="promo_pricelist_ids" widget="many2many_tags" invisible="not apply_promo" placeholder="Selecciona las listas de esta promoción..."/>
+                            <div class="text-muted" colspan="2">Guarda otro precio en las listas que selecciones aquí, por ejemplo: regular $100 y lista de miércoles $90. Puedes capturar precio o margen con el mismo modo elegido arriba.</div>
+                            <div class="text-muted" colspan="2">Esta opción no programa fechas ni activa promociones por sí sola. Los días, horarios y vigencias se configuran en la lista especial.</div>
+                            <field name="promo_pricelist_ids" widget="many2many_tags" invisible="not apply_promo" placeholder="Selecciona dónde guardar el precio especial..."/>
                             <field name="promo_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="pricing_mode == 'margin'" force_save="1" invisible="not apply_promo"/>
                             <label for="promo_margin" string="Margen sobre venta" invisible="not apply_promo"/>
                             <div class="o_row" invisible="not apply_promo"><field name="promo_margin" readonly="pricing_mode == 'price'" force_save="1"/><span>%</span></div>

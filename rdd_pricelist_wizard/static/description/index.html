@@ -147,12 +147,20 @@
      <li>Abre el producto y pulsa <strong>Asignar a Listas de Precios</strong>. Comprueba la compañía, unidad y costo estándar. Si el costo es cero, configúralo antes de calcular por margen.</li>
      <li>Elige <strong>Capturar precio</strong> para escribir el importe y consultar su margen, o <strong>Capturar margen (%)</strong> para escribir el porcentaje y obtener el precio. Escribe <strong>20 para 20%</strong>.</li>
      <li>Selecciona las listas base que quieres modificar. Revisa los destinos sugeridos: no se propaga a todas las sucursales automáticamente.</li>
-     <li>Mayoreo es opcional y empieza desactivado. Si lo necesitas, indica cantidad mínima mayor que 1 y su precio o margen. Para gramos o tramos fraccionales usa la tabla <strong>Tramos y niveles</strong> de la ficha.</li>
-     <li>Promoción también es opcional. Actívala y selecciona sus listas específicas, además de su precio o margen.</li>
+     <li><strong>Precio desde cierta cantidad</strong> es opcional y empieza desactivado. Agrega un tramo en las mismas listas base seleccionadas arriba, no selecciona automáticamente una lista de mayoreo. Indica una cantidad mayor que 1 y su precio o margen; el importe es por cada unidad, no por todo el conjunto. Para gramos o tramos fraccionales usa la tabla <strong>Tramos y niveles</strong> de la ficha.</li>
+     <li><strong>Precio especial en otra lista</strong> es opcional. Actívalo para guardar otro precio en las listas específicas que selecciones aquí, por ejemplo una lista de miércoles. No programa ni activa días o fechas: configura esos datos en la propia lista.</li>
      <li>Comprueba los resultados y pulsa <strong>Aplicar a las listas seleccionadas</strong>. Para solo consultar, pulsa Cancelar. Las reglas existentes se consultan en <strong>Consultar reglas actuales</strong>.</li>
     </ol>
     <div class="note" style="background-color:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0;">
      <strong>La misma fórmula de Odoo 18:</strong> precio = costo / (1 − margen / 100). Con costo $80 y margen 20%, el precio es $100; con precio $100, el margen es 20%. Un margen negativo indica venta por debajo del costo. El margen debe ser menor que 100%.
+    </div>
+    <div class="note" style="background-color:#edf5ff;border-left:4px solid #3478bc;padding:16px;margin:16px 0;">
+     <strong>Ejemplos para distinguir las opciones</strong>
+     <ul>
+      <li><strong>Por cantidad:</strong> costo $80 por paquete. Margen regular 20% → $100. Margen desde 3 paquetes 10% → $88.89 por paquete. La fórmula del margen es la misma en ambos casos; otro tramo de mayor cantidad puede tener prioridad.</li>
+      <li><strong>En otra lista:</strong> regular $100; lista de miércoles $90. Selecciona esa lista para el precio especial. Para obtener $90 con costo $80, el margen es aproximadamente 11.11%, no un margen de 10%.</li>
+      <li><strong>Para empezar:</strong> deja ambas opciones desactivadas y valida únicamente el precio regular. Habilita después solo la opción que necesites.</li>
+     </ul>
     </div>
     <div class="limit" style="background-color:#fff7e7;border-left:4px solid #d99720;padding:16px;margin:16px 0;">
      Al aplicar se modifica también el precio de venta de la ficha. Se conservan los otros tramos; se actualizan los que coincidan con lista y cantidad. El cálculo por margen usa el costo actual y guarda un precio fijo: no configura una fórmula que cambie automáticamente con compras futuras. Los impuestos y el redondeo del ticket siguen las reglas del POS. Las capturas siguientes muestran el diseño anterior como referencia; los pasos de esta sección describen el nuevo asistente.

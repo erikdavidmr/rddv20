@@ -62,37 +62,37 @@ class RddPricelistAssignWizard(models.TransientModel):
 
     # Mayoreo
     apply_wholesale = fields.Boolean(
-        string='¿Asignar Precio Mayoreo?',
+        string='Precio desde cierta cantidad',
         default=False,
-        help='Actívalo solo si necesitas otro precio desde una cantidad mínima.',
+        help='Agrega un tramo en las mismas listas base seleccionadas arriba. El precio se aplica a cada unidad desde esa cantidad; el margen usa la misma fórmula que el regular.',
     )
     wholesale_price = fields.Float(
-        string='Precio Mayoreo ($)',
+        string='Precio por unidad desde esa cantidad ($)',
         digits='Product Price',
     )
     wholesale_min_qty = fields.Float(
-        string='Cant. Mínima Mayoreo',
+        string='Desde esta cantidad',
         default=3.0,
         help='Cantidad mínima a partir de la cual aplica el precio de mayoreo.',
     )
     wholesale_margin = fields.Float(
-        string='Margen Mayoreo (%)',
+        string='Margen sobre venta (%)',
         digits=(16, 2),
         help='Margen sobre venta: escribe 20 para 20%. No es incremento sobre costo.',
     )
 
     # Promoción / Día especial
     apply_promo = fields.Boolean(
-        string='Agregar precio de promoción',
+        string='Precio especial en otra lista',
         default=False,
-        help='Habilita una excepción de precio para listas de promoción o días específicos.',
+        help='Guarda otro precio en las listas que selecciones aquí. No programa fechas ni días; esos se configuran en la lista.',
     )
     promo_price = fields.Float(
-        string='Precio Promoción ($)',
+        string='Precio especial por unidad ($)',
         digits='Product Price',
     )
     promo_margin = fields.Float(
-        string='Margen Promoción (%)',
+        string='Margen sobre venta (%)',
         digits=(16, 2),
         help='Margen sobre venta: escribe 20 para 20%. No es incremento sobre costo.',
     )
@@ -101,7 +101,7 @@ class RddPricelistAssignWizard(models.TransientModel):
         'rdd_wizard_promo_pl_rel',
         'wizard_id',
         'pricelist_id',
-        string='Listas de Promoción',
+        string='Listas para el precio especial',
         help='Listas especiales donde se registrará el precio de promoción.',
     )
 
