@@ -1,0 +1,83 @@
+<odoo>
+    <record id="privilege_cash" model="res.groups.privilege">
+        <field name="name">Control de efectivo</field>
+        <field name="category_id" ref="base.module_category_accounting"/>
+    </record>
+    <record id="group_cash_operator" model="res.groups">
+        <field name="name">Operación</field><field name="privilege_id" ref="privilege_cash"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="bank_journal_operator" model="ir.access">
+        <field name="name">Consulta de diarios bancarios para reportar depósitos</field>
+        <field name="model_id" ref="account.model_account_journal"/>
+        <field name="group_id" ref="group_cash_operator"/>
+        <field name="operation">r</field>
+        <field name="domain">[('type', '=', 'bank'), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="group_cash_reviewer" model="res.groups">
+        <field name="name">Tesorería</field><field name="privilege_id" ref="privilege_cash"/>
+        <field name="implied_ids" eval="[(4, ref('group_cash_operator'))]"/>
+    </record>
+    <record id="envelope_company" model="ir.access">
+        <field name="name">Sobres de sucursales habilitadas</field><field name="model_id" ref="model_rdd_cash_envelope"/>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    <field name="operation">crud</field></record>
+    <record id="envelope_operator" model="ir.access">
+        <field name="name">Sobres propios o asignados</field><field name="model_id" ref="model_rdd_cash_envelope"/>
+        <field name="group_id" ref="group_cash_operator"/>
+        <field name="domain">['|', ('create_uid', '=', user.id), ('courier_id', '=', user.id)]</field>
+    <field name="operation">cru</field></record>
+    <record id="envelope_reviewer" model="ir.access">
+        <field name="name">Tesorería revisa sobres de sus sucursales</field><field name="model_id" ref="model_rdd_cash_envelope"/>
+        <field name="group_id" ref="group_cash_reviewer"/><field name="domain">[(1, '=', 1)]</field>
+    <field name="operation">cru</field></record>
+    <record id="incident_company" model="ir.access">
+        <field name="name">Incidencias de sucursales habilitadas</field><field name="model_id" ref="model_rdd_cash_incident"/>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    <field name="operation">crud</field></record>
+    <record id="incident_operator" model="ir.access">
+        <field name="name">Incidencias propias o asignadas</field><field name="model_id" ref="model_rdd_cash_incident"/>
+        <field name="group_id" ref="group_cash_operator"/>
+        <field name="domain">['|', ('envelope_id.create_uid', '=', user.id), ('envelope_id.courier_id', '=', user.id)]</field>
+    <field name="operation">r</field></record>
+    <record id="incident_reviewer" model="ir.access">
+        <field name="name">Tesorería revisa incidencias de sus sucursales</field><field name="model_id" ref="model_rdd_cash_incident"/>
+        <field name="group_id" ref="group_cash_reviewer"/><field name="domain">[(1, '=', 1)]</field>
+    <field name="operation">ru</field></record>
+    <record id="deposit_company" model="ir.access">
+        <field name="name">Depósitos de empresas habilitadas</field><field name="model_id" ref="model_rdd_cash_deposit"/>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    <field name="operation">crud</field></record>
+    <record id="deposit_operator" model="ir.access">
+        <field name="name">Depósitos propios</field><field name="model_id" ref="model_rdd_cash_deposit"/>
+        <field name="group_id" ref="group_cash_operator"/><field name="domain">[('create_uid', '=', user.id)]</field>
+    <field name="operation">cru</field></record>
+    <record id="deposit_reviewer" model="ir.access">
+        <field name="name">Tesorería revisa depósitos de sus empresas</field><field name="model_id" ref="model_rdd_cash_deposit"/>
+        <field name="group_id" ref="group_cash_reviewer"/><field name="domain">[(1, '=', 1)]</field>
+    <field name="operation">cru</field></record>
+    <record id="line_company" model="ir.access">
+        <field name="name">Aplicaciones de sucursales y empresas habilitadas</field><field name="model_id" ref="model_rdd_cash_deposit_line"/>
+        <field name="domain">[('company_id', 'in', company_ids), ('envelope_id.company_id', 'in', company_ids)]</field>
+    <field name="operation">crud</field></record>
+    <record id="line_operator" model="ir.access">
+        <field name="name">Aplicaciones de depósitos propios</field><field name="model_id" ref="model_rdd_cash_deposit_line"/>
+        <field name="group_id" ref="group_cash_operator"/><field name="domain">[('deposit_id.create_uid', '=', user.id)]</field>
+    <field name="operation">crud</field></record>
+    <record id="line_reviewer" model="ir.access">
+        <field name="name">Tesorería revisa aplicaciones habilitadas</field><field name="model_id" ref="model_rdd_cash_deposit_line"/>
+        <field name="group_id" ref="group_cash_reviewer"/><field name="domain">[(1, '=', 1)]</field>
+    <field name="operation">crud</field></record>
+    <record id="recovery_company" model="ir.access">
+        <field name="name">Reposiciones de sucursales habilitadas</field>
+        <field name="model_id" ref="model_rdd_cash_recovery"/>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+        <field name="operation">crud</field>
+    </record>
+    <record id="recovery_reviewer" model="ir.access">
+        <field name="name">Tesorería consulta y registra reposiciones</field>
+        <field name="model_id" ref="model_rdd_cash_recovery"/>
+        <field name="group_id" ref="group_cash_reviewer"/>
+        <field name="operation">cru</field>
+    </record>
+</odoo>

@@ -1,0 +1,246 @@
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+
+class CashEnvelope(models.Model):
+    _name = "rdd.cash.envelope"
+    _description = "Sobre de efectivo"
+    _inherit = ["mail.thread"]
+    _check_company_auto = True
+
+    name = fields.Char(compute="_compute_name", store=True)
+    session_id = fields.Many2one("pos.session", required=True, index=True, ondelete="restrict")
+    company_id = fields.Many2one(related="session_id.company_id", store=True, index=True)
+    currency_id = fields.Many2one(related="company_id.currency_id")
+    cashier_id = fields.Many2one(related="session_id.user_id")
+    courier_id = fields.Many2one("res.users", required=True)
+    seal = fields.Char(required=True)
+    expected = fields.Monetary(required=True)
+    counted = fields.Monetary(required=True)
+    retained = fields.Monetary()
+    declared = fields.Monetary(compute="_compute_declared", store=True)
+    closing_note = fields.Text()
+    closing_evidence = fields.Binary(attachment=False)
+    approved_by_id = fields.Many2one("res.users", readonly=True)
+    approved_at = fields.Datetime(readonly=True)
+    seal_intact = fields.Boolean(string="Confirmo sobre y sello íntegros")
+    receipt_signature = fields.Binary(string="Firma o acuse firmado", attachment=False)
+    received_by_id = fields.Many2one("res.users", readonly=True)
+    received_at = fields.Datetime(readonly=True)
+    cash_out_line_id = fields.Many2one(
+        "account.bank.statement.line", string="Salida de efectivo",
+        readonly=True, copy=False, ondelete="restrict", groups="account.group_account_user",
+    )
+    cash_out_move_id = fields.Many2one(
+        related="cash_out_line_id.move_id", string="Póliza de efectivo en tránsito",
+        groups="account.group_account_user",
+    )
+    verified = fields.Monetary()
+    verification_note = fields.Text()
+    verification_evidence = fields.Binary(attachment=False)
+    verified_by_id = fields.Many2one("res.users", readonly=True)
+    verified_at = fields.Datetime(readonly=True)
+    state = fields.Selection([("draft", "Borrador"), ("prepared", "Preparado"),
+                              ("received", "Recibido sellado"), ("verified", "Verificado")],
+                             default="draft", required=True, tracking=True)
+    incident_ids = fields.One2many("rdd.cash.incident", "envelope_id")
+    allocation_ids = fields.One2many("rdd.cash.deposit.line", "envelope_id")
+    allocation_version = fields.Integer(default=0)
+    pending_deposit = fields.Monetary(compute="_compute_pending")
+
+    _cash_out_once = models.Constraint("unique(cash_out_line_id)", "La salida ya está vinculada a un sobre.")
+    _session_once = models.Constraint("unique(session_id)", "Ya existe un sobre para este cierre.")
+    _seal_once = models.Constraint("unique(company_id, seal)", "El sello ya está registrado en esta sucursal.")
+
+    _draft_fields = frozenset({"session_id", "courier_id", "seal", "expected", "counted",
+                               "retained", "closing_note", "closing_evidence"})
+    _receipt_fields = frozenset({"seal_intact", "receipt_signature"})
+    _verification_fields = frozenset({"verified", "verification_note", "verification_evidence"})
+
+    @api.depends("session_id.name", "seal")
+    def _compute_name(self):
+        for envelope in self:
+            envelope.name = "%s · %s" % (envelope.session_id.name or "", envelope.seal or "")
+
+    @api.depends("counted", "retained")
+    def _compute_declared(self):
+        for envelope in self:
+            envelope.declared = envelope.counted - envelope.retained
+
+    @api.depends("verified", "state", "allocation_ids.amount", "allocation_ids.deposit_id.state")
+    def _compute_pending(self):
+        # Aggregate across deposit records even when the courier cannot open the bank dossier.
+        for envelope in self:
+            applied = sum(envelope.sudo().allocation_ids.filtered(
+                lambda line: line.deposit_id.state in ("reported", "reviewed")
+            ).mapped("amount"))
+            envelope.pending_deposit = envelope.verified - applied if envelope.state == "verified" else 0
+
+    def _lock(self):
+        if self:
+            self.env.cr.execute("SELECT id FROM rdd_cash_envelope WHERE id IN %s ORDER BY id FOR UPDATE",
+                                [tuple(self.ids)])
+        self.invalidate_recordset()
+
+    def _mark_allocation(self):
+        for envelope in self:
+            super(CashEnvelope, envelope.sudo()).write({"allocation_version": envelope.allocation_version + 1})
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if set(vals) - self._draft_fields:
+                raise AccessError(_("El sobre se crea en borrador."))
+            session = self.env["pos.session"].browse(vals.get("session_id") or self.env.context.get("default_session_id")).exists()
+            if not session or session.state != "closed" or session.company_id not in self.env.companies:
+                raise ValidationError(_("Selecciona un cierre de una sucursal habilitada."))
+            session.check_access("read")
+        context = {k: v for k, v in self.env.context.items()
+                   if not k.startswith("default_") or k[8:] in self._draft_fields}
+        return super(CashEnvelope, self.with_context(context)).create(vals_list)
+
+    def write(self, vals):
+        self.check_access("write")
+        self._lock()
+        for envelope in self:
+            if envelope.state == "draft":
+                allowed = envelope._draft_fields - {"session_id"}
+            elif envelope.courier_id == self.env.user and envelope.state == "prepared":
+                allowed = envelope._receipt_fields
+            elif envelope.courier_id == self.env.user and envelope.state == "received":
+                allowed = envelope._verification_fields
+            else:
+                allowed = set()
+            if set(vals) - allowed:
+                raise UserError(_("Estos datos están bloqueados en la etapa actual."))
+        return super().write(vals)
+
+    def action_prepare(self):
+        self.ensure_one()
+        self.check_access("write")
+        self._lock()
+        if self.state != "draft":
+            raise UserError(_("El sobre debe estar en borrador."))
+        if min(self.expected, self.counted, self.retained) < 0 or self.declared <= 0 or not self.seal.strip():
+            raise ValidationError(_("Comprueba los importes y captura el sello."))
+        if self.company_id not in self.courier_id.company_ids:
+            raise ValidationError(_("El mensajero debe tener acceso a la sucursal."))
+        difference = self.currency_id.round(self.expected - self.counted)
+        if difference:
+            if not self.env.user.has_group("rdd_cash_custody.group_cash_reviewer"):
+                raise AccessError(_("Un responsable debe autorizar la diferencia."))
+            if not self.closing_note or not self.closing_evidence:
+                raise UserError(_("Adjunta el acta y explica la diferencia del arqueo."))
+            self._create_incident("closing", difference)
+        super().write({"state": "prepared", "approved_by_id": self.env.uid,
+                       "approved_at": fields.Datetime.now()})
+
+    def action_receive(self):
+        self.ensure_one()
+        self.check_access("write")
+        self._lock()
+        if self.courier_id != self.env.user:
+            raise AccessError(_("Solo el mensajero asignado puede firmar la recepción."))
+        if self.state == "received":
+            return
+        if self.state != "prepared" or not self.receipt_signature or not self.seal_intact:
+            raise UserError(_("Confirma sello íntegro y adjunta o dibuja la firma. El contenido se cuenta después."))
+        with self.env.cr.savepoint():
+            outgoing = self._post_cash_withdrawal()
+            # The courier can authorize the configured operation after signing.
+            # Only the generated accounting link is written with elevated access.
+            super(CashEnvelope, self.sudo()).write({
+                "state": "received", "received_by_id": self.env.uid,
+                "received_at": fields.Datetime.now(), "cash_out_line_id": outgoing.id,
+            })
+
+    def _post_cash_withdrawal(self):
+        self.ensure_one()
+        date = fields.Date.context_today(self.with_context(tz=self.env.user.tz or "UTC"))
+        company = self.company_id
+        # Start with a clean context so user-supplied journal defaults cannot
+        # change the partner, statement, draft status or journal items.
+        envelope = self.sudo().with_context({}, allowed_company_ids=[company.id])
+        session = envelope.session_id
+        config = session.config_id
+        journal, account = config._rdd_cash_ledger()
+        journal._rdd_serialize_cash_ledger()
+        statement = session.bank_statement_id
+        currency = company.currency_id
+        if (session.state != "closed" or not statement or statement.journal_id != journal
+                or not statement.first_line_index
+                or currency.compare_amounts(statement.balance_end_real, envelope.counted)):
+            raise UserError(_("El contado del sobre debe coincidir con el arqueo registrado en el diario de la sesión cerrada."))
+        if currency.compare_amounts(envelope.declared, 0) <= 0:
+            raise UserError(_("La entrega debe tener un importe positivo en la moneda de la caja."))
+        # An older closure or a shared cash journal could withdraw from a different shift.
+        other_configs = envelope.env["pos.config"].search([
+            ("id", "!=", config.id), ("payment_method_ids.journal_id", "=", journal.id),
+        ], limit=1)
+        later_session = envelope.env["pos.session"].search([
+            ("config_id", "=", config.id), ("id", "!=", session.id),
+            "|", ("state", "in", ("opened", "closing_control")),
+            "&", ("state", "=", "closed"), ("id", ">", session.id),
+        ], limit=1)
+        if other_configs or later_session:
+            raise UserError(_("Registra la entrega antes de operar otro turno. El diario de efectivo debe ser exclusivo de la caja."))
+        envelope.env.flush_all()
+        if currency.compare_amounts(config._get_opening_balance(), envelope.counted):
+            raise UserError(_("El saldo del diario difiere del arqueo firmado. Aclara los movimientos de caja antes de confirmar."))
+        outgoing = envelope.env["account.bank.statement.line"].with_context(no_retrieve_partner=True).create({
+            "amount": -currency.round(envelope.declared),
+            "journal_id": journal.id,
+            "company_id": company.id,
+            "date": date,
+            "statement_id": False,
+            "pos_session_id": session.id,
+            "counterpart_account_id": account.id,
+            "payment_ref": _("Entrega sellada %(session)s · %(seal)s", session=session.name, seal=envelope.seal),
+        })
+        envelope.env.flush_all()
+        journal.invalidate_recordset(["current_statement_balance", "has_statement_lines"])
+        if outgoing.move_id.state != "posted" or currency.compare_amounts(
+            config._get_opening_balance(), envelope.retained
+        ):
+            raise UserError(_("La salida no deja el saldo esperado. Revisa las fechas y los movimientos del diario de caja."))
+        return outgoing
+
+    def action_verify(self):
+        self.ensure_one()
+        self.check_access("write")
+        self._lock()
+        if self.state != "received" or self.courier_id != self.env.user:
+            raise UserError(_("El mensajero asignado debe registrar el conteo después de recibir el sobre."))
+        if self.verified < 0 or not self.verification_note or not self.verification_evidence:
+            raise UserError(_("Captura el conteo, su descripción y la evidencia."))
+        difference = self.currency_id.round(self.declared - self.verified)
+        if difference:
+            self._create_incident("envelope", difference)
+        super().write({"state": "verified", "verified_by_id": self.env.uid,
+                       "verified_at": fields.Datetime.now()})
+
+    def _cash_transit_item(self):
+        self.ensure_one()
+        return self.cash_out_line_id.move_id.line_ids.filtered(
+            lambda item: item.debit > 0 and item.company_id == self.company_id
+        )
+
+    def _create_incident(self, kind, difference):
+        self.env["rdd.cash.incident"].sudo().create({
+            "envelope_id": self.id, "kind": kind, "difference": difference,
+            "reported_by_id": self.env.uid,
+        })
+
+
+class PosSession(models.Model):
+    _inherit = "pos.session"
+
+    def action_cash_envelope(self):
+        self.ensure_one()
+        self.check_access("read")
+        if self.state != "closed":
+            raise UserError(_("Primero cierra la sesión."))
+        envelope = self.env["rdd.cash.envelope"].search([("session_id", "=", self.id)], limit=1)
+        return {"type": "ir.actions.act_window", "name": _("Entrega de efectivo"),
+                "res_model": "rdd.cash.envelope", "view_mode": "form", "res_id": envelope.id,
+                "context": {"default_session_id": self.id, "default_counted": self.closing_balance}}

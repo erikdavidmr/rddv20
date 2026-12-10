@@ -1,0 +1,185 @@
+<odoo>
+    <record id="envelope_list" model="ir.ui.view">
+        <field name="name">rdd.cash.envelope.list</field><field name="model">rdd.cash.envelope</field>
+        <field name="arch" type="xml"><list>
+            <field name="name"/><field name="company_id"/><field name="courier_id"/>
+            <field name="declared"/><field name="verified"/><field name="pending_deposit"/><field name="state" widget="badge"/>
+        </list></field>
+    </record>
+    <record id="envelope_form" model="ir.ui.view">
+        <field name="name">rdd.cash.envelope.form</field><field name="model">rdd.cash.envelope</field>
+        <field name="arch" type="xml"><form>
+            <header>
+                <button name="action_prepare" type="object" string="Preparar entrega" class="oe_highlight" invisible="state != 'draft'"/>
+                <button name="action_receive" type="object" string="Firmar recepción sellada" class="oe_highlight" invisible="state != 'prepared'"/>
+                <button name="action_verify" type="object" string="Registrar conteo" class="oe_highlight" invisible="state != 'received'"/>
+                <field name="state" widget="statusbar" readonly="1"/>
+            </header>
+            <sheet>
+                <group>
+                    <group string="Origen"><field name="company_id"/><field name="session_id" readonly="id" domain="[('state','=','closed')]"/><field name="cashier_id"/>
+                        <field name="courier_id" readonly="state != 'draft'"/><field name="seal" readonly="state != 'draft'"/></group>
+                    <group string="Arqueo del cierre"><field name="currency_id" invisible="1"/><field name="expected" readonly="state != 'draft'"/>
+                        <field name="counted" readonly="state != 'draft'"/><field name="retained" readonly="state != 'draft'"/><field name="declared"/></group>
+                </group>
+                <notebook>
+                    <page string="Cierre y autorización">
+                        <group><field name="closing_note" readonly="state != 'draft'"/><field name="closing_evidence" readonly="state != 'draft'"/>
+                            <field name="approved_by_id"/><field name="approved_at"/></group>
+                    </page>
+                    <page string="Recepción" invisible="state == 'draft'">
+                        <div class="alert alert-info" role="status">Recibo el sobre sellado con el importe declarado. Contenido recibido sin contar.</div>
+                        <group><field name="seal_intact" readonly="state != 'prepared'"/><field name="receipt_signature" widget="signature" readonly="state != 'prepared'"/>
+                            <field name="received_by_id"/><field name="received_at"/><field name="cash_out_move_id"/></group>
+                    </page>
+                    <page string="Conteo" invisible="state not in ('received', 'verified')">
+                        <group><field name="verified" readonly="state != 'received'"/><field name="verification_note" readonly="state != 'received'"/>
+                            <field name="verification_evidence" readonly="state != 'received'"/><field name="verified_by_id"/><field name="verified_at"/><field name="pending_deposit"/></group>
+                    </page>
+                    <page string="Incidencias"><field name="incident_ids" readonly="1"/></page>
+                </notebook>
+            </sheet><chatter/>
+        </form></field>
+    </record>
+    <record id="deposit_list" model="ir.ui.view">
+        <field name="name">rdd.cash.deposit.list</field><field name="model">rdd.cash.deposit</field>
+        <field name="arch" type="xml"><list><field name="reference"/><field name="deposit_date"/><field name="company_id"/>
+            <field name="amount"/><field name="state" widget="badge"/><field name="bank_confirmed"/></list></field>
+    </record>
+    <record id="deposit_form" model="ir.ui.view">
+        <field name="name">rdd.cash.deposit.form</field><field name="model">rdd.cash.deposit</field>
+        <field name="arch" type="xml"><form><header>
+            <button name="action_report" type="object" string="Reportar depósito" class="oe_highlight" invisible="state != 'draft'"/>
+            <button name="action_review" type="object" string="Validar comprobante" groups="rdd_cash_custody.group_cash_reviewer" invisible="state != 'reported'"/>
+            <button name="action_validate" type="object" string="Aplicar y conciliar abono" groups="account.group_account_user" invisible="state != 'reviewed' or bank_confirmed"/>
+            <field name="state" widget="statusbar" readonly="1"/>
+        </header><sheet>
+            <group><group><field name="company_id" readonly="state != 'draft'"/><field name="journal_id" readonly="state != 'draft'" domain="[('type','=','bank'),('company_id','=',company_id)]"/>
+                <field name="deposit_date" readonly="state != 'draft'"/><field name="reference" readonly="state != 'draft'"/></group>
+                <group><field name="currency_id" invisible="1"/><field name="amount" readonly="state != 'draft'"/>
+                    <field name="evidence" readonly="state != 'draft'"/><field name="bank_confirmed"/></group></group>
+            <field name="line_ids" readonly="state != 'draft'"><list editable="bottom"><field name="envelope_id" domain="[('state','=','verified')]"/><field name="amount"/></list></field>
+            <group string="Conciliación" groups="account.group_account_user">
+                <field name="statement_line_id" domain="[('journal_id','=',journal_id)]" readonly="state != 'reviewed' or bank_confirmed"/>
+                <field name="transfer_line_id" string="Partida histórica" readonly="1" invisible="not transfer_line_id"/>
+                <field name="reviewed_by_id"/><field name="confirmed_by_id"/>
+            </group>
+        </sheet><chatter/></form></field>
+    </record>
+    <record id="incident_list" model="ir.ui.view">
+        <field name="name">rdd.cash.incident.list</field><field name="model">rdd.cash.incident</field>
+        <field name="arch" type="xml"><list create="0"><field name="envelope_id"/><field name="company_id"/>
+            <field name="kind"/><field name="difference"/><field name="recovered_amount"/><field name="balance"/><field name="reviewer_id"/><field name="state" widget="badge"/></list></field>
+    </record>
+    <record id="incident_form" model="ir.ui.view">
+        <field name="name">rdd.cash.incident.form</field><field name="model">rdd.cash.incident</field>
+        <field name="arch" type="xml"><form create="0"><header>
+            <button type="object" name="action_review" string="Iniciar revisión" groups="rdd_cash_custody.group_cash_reviewer" invisible="state != 'reported'"/>
+            <button type="object" name="action_resolve" string="Resolver con evidencia" groups="rdd_cash_custody.group_cash_reviewer" invisible="state != 'review'"/>
+            <button type="object" name="action_new_recovery" string="Registrar reposición bancaria" class="oe_highlight"
+                    groups="account.group_account_user" invisible="kind != 'envelope' or difference &lt;= 0 or state not in ('review', 'recovery')"/>
+            <field name="state" widget="statusbar" readonly="1"/>
+        </header><sheet><group>
+            <group><field name="envelope_id" readonly="1"/><field name="company_id"/><field name="kind" readonly="1"/>
+                <field name="currency_id" invisible="1"/><field name="difference" readonly="1"/><field name="recovered_amount"/><field name="balance"/></group>
+            <group><field name="reported_by_id"/><field name="reviewer_id" readonly="state == 'resolved'"/>
+                <field name="resolution_note" readonly="state == 'resolved'"/><field name="resolution_evidence" readonly="state == 'resolved'"/>
+                <field name="resolution_move_id" readonly="state == 'resolved'" groups="account.group_account_user"/><field name="resolved_by_id"/></group>
+        </group>
+        <group string="Reposiciones bancarias" groups="rdd_cash_custody.group_cash_reviewer">
+            <field name="recovery_ids" readonly="1"><list><field name="statement_line_id"/><field name="amount"/><field name="bank_confirmed"/></list></field>
+        </group></sheet><chatter/></form></field>
+    </record>
+    <record id="recovery_bank_credit_list" model="ir.ui.view">
+        <field name="name">rdd.cash.recovery.bank.credit.list</field>
+        <field name="model">account.bank.statement.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="date" string="Fecha"/>
+                <field name="payment_ref" string="Referencia"/>
+                <field name="journal_id" string="Diario"/>
+                <field name="amount" string="Importe"/>
+            </list>
+        </field>
+    </record>
+    <record id="recovery_bank_credit_kanban" model="ir.ui.view">
+        <field name="name">rdd.cash.recovery.bank.credit.kanban</field>
+        <field name="model">account.bank.statement.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban create="0" quick_create="0">
+                <templates><t t-name="card">
+                    <strong><field name="payment_ref"/></strong>
+                    <div><field name="date"/> · <field name="journal_id"/></div>
+                    <div><field name="amount"/></div>
+                </t></templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="recovery_form" model="ir.ui.view">
+        <field name="name">rdd.cash.recovery.form</field><field name="model">rdd.cash.recovery</field>
+        <field name="arch" type="xml"><form delete="0">
+            <header>
+                <button type="object" name="action_reconcile" string="Aplicar y conciliar reposición"
+                        class="oe_highlight" groups="account.group_account_user" invisible="bank_confirmed or not id"/>
+            </header>
+            <sheet><group>
+                <field name="incident_id" readonly="id or context.get('default_incident_id')"
+                       domain="[('kind','=','envelope'),('difference','&gt;',0),('state','in',('review','recovery'))]"/>
+                <field name="company_id"/><field name="currency_id" invisible="1"/>
+                <field name="bank_owner_id" invisible="1"/>
+                <field name="statement_line_id" readonly="id" options="{'no_create': True, 'no_open': True}"
+                       context="{'list_view_ref': 'rdd_cash_custody.recovery_bank_credit_list', 'kanban_view_ref': 'rdd_cash_custody.recovery_bank_credit_kanban'}"
+                       domain="[('company_id','child_of',bank_owner_id),('journal_id.type','=','bank'),('amount','&gt;',0),('is_reconciled','=',False)]"/>
+                <field name="amount" readonly="id"/><field name="evidence" readonly="id"/>
+                <field name="bank_move_id"/><field name="confirmed_by_id"/><field name="bank_confirmed"/>
+            </group></sheet>
+        </form></field>
+    </record>
+    <record id="incident_search" model="ir.ui.view">
+        <field name="name">rdd.cash.incident.search</field><field name="model">rdd.cash.incident</field>
+        <field name="arch" type="xml"><search>
+            <field name="company_id"/><field name="reviewer_id"/><field name="envelope_id"/>
+            <filter name="open" string="Por aclarar" domain="[('state','!=','resolved')]"/>
+            <filter name="shortage" string="Faltantes" domain="[('difference','&gt;',0)]"/>
+            <filter name="resolved" string="Resueltas" domain="[('state','=','resolved')]"/>
+        </search></field>
+    </record>
+    <record id="action_envelopes" model="ir.actions.act_window">
+        <field name="name">Sobres y entregas</field><field name="res_model">rdd.cash.envelope</field><field name="view_mode">list,form</field>
+    </record>
+    <record id="action_deposits" model="ir.actions.act_window">
+        <field name="name">Depósitos</field><field name="res_model">rdd.cash.deposit</field><field name="view_mode">list,form</field>
+    </record>
+    <record id="action_incidents" model="ir.actions.act_window">
+        <field name="name">Faltantes por aclarar</field><field name="res_model">rdd.cash.incident</field><field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1, 'search_default_shortage': 1}</field>
+    </record>
+    <menuitem id="menu_cash" name="Control de efectivo" groups="group_cash_operator"/>
+    <menuitem id="menu_envelopes" name="Sobres y entregas" parent="menu_cash" action="action_envelopes" sequence="10"/>
+    <menuitem id="menu_deposits" name="Depósitos" parent="menu_cash" action="action_deposits" sequence="20"/>
+    <menuitem id="menu_incidents" name="Faltantes por aclarar" parent="menu_cash" action="action_incidents" sequence="30"/>
+    <record id="close_envelope_button" model="ir.ui.view">
+        <field name="name">pos.session.cash.envelope</field><field name="model">pos.session</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_session_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button type="object" name="action_cash_envelope" string="Entrega de efectivo" class="oe_stat_button"
+                        icon="fa-money" groups="rdd_cash_custody.group_cash_operator" invisible="state != 'closed'"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="config_cash_transit" model="ir.ui.view">
+        <field name="name">pos.config.rdd.cash.transit</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Control de efectivo RDD" groups="account.group_account_manager">
+                    <field name="rdd_cash_transit_account_id" options="{'no_create': True, 'no_open': True}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
