@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control de efectivo RDD · Sayrax</title>
+  <style>
+    body { margin: 0; background: #f3f6fb; }
+    .cash-guide h2 { color: #173b64; margin: 0 0 12px; }
+    .cash-guide h3 { color: #244861; margin: 20px 0 8px; }
+    .cash-guide li { margin-bottom: 8px; }
+    .cash-guide nav a { display: inline-block; margin: 4px; padding: 7px 12px; border: 1px solid #b9ccdf; border-radius: 8px; color: #173b64; background: white; text-decoration: none; }
+    .cash-guide figure { width: 100%; max-width: 360px; margin: 0; }
+    .cash-guide figure img { display: block; width: 100%; height: auto; border: 1px solid #dce4ef; border-radius: 10px; box-sizing: border-box; }
+    .cash-guide figcaption { margin: 9px 0 0; color: #4b5f77; font-size: 14px; }
+    .cash-guide .screens { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 16px; }
+    .cash-guide .table-scroll { overflow-x: auto; }
+    .cash-guide table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    .cash-guide th, .cash-guide td { border-bottom: 1px solid #dce4ef; padding: 10px; text-align: left; vertical-align: top; }
+    .cash-guide th { background: #edf2f8; }
+    .cash-guide td.amount, .cash-guide th.amount { text-align: right; white-space: nowrap; }
+    @media (max-width: 600px) {
+      .cash-guide .table-scroll table { min-width: 490px; }
+      .cash-guide .screens { gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+<main class="cash-guide" style="max-width:1080px;margin:0 auto;padding:16px;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:#243449;font-size:16px;line-height:1.6;">
+  <header style="background:#173b64;color:#fff;border-radius:16px;padding:24px;margin-bottom:16px;">
+    <p style="margin:0 0 8px;font-size:14px;">Sayrax · Odoo 20 · Guía de configuración y uso</p>
+    <h1 style="margin:0 0 12px;font-size:30px;line-height:1.2;color:#fff;">Control de efectivo RDD</h1>
+    <p style="margin:0 0 12px;">Sigue el efectivo desde el cierre del PDV hasta el banco. Cada sobre conserva su firma, su conteo, sus depósitos y las diferencias pendientes de aclarar.</p>
+    <p style="margin:0;font-size:14px;">Versión 20.0.1.3.2 · Capturas de Odoo en el clon con datos ficticios</p>
+  </header>
+
+  <nav aria-label="Contenido de la guía" style="margin:0 0 16px;">
+    <a href="#alcance">Qué hace</a>
+    <a href="#configuracion">Preparar Odoo</a>
+    <a href="#entrega">Cierre y entrega</a>
+    <a href="#deposito">Depósito y banco</a>
+    <a href="#faltantes">Faltantes y reposiciones</a>
+    <a href="#ejemplo">Ejemplo completo</a>
+    <a href="#dudas">Dudas frecuentes</a>
+  </nav>
+
+  <section id="alcance" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>Qué hace el módulo</h2>
+    <p>Desde <strong>Entrega de efectivo</strong>, en la sesión cerrada del PDV, se prepara un sobre vinculado a su caja y sucursal. El mensajero recibe el sobre sellado, firma y registra posteriormente el conteo. Tesorería revisa los comprobantes y Contabilidad concilia el dinero con los abonos del extracto.</p>
+    <p>En <strong>Control de efectivo</strong> encontrarás <strong>Sobres y entregas</strong>, <strong>Depósitos</strong> y <strong>Faltantes por aclarar</strong>. Cada vista responde a una pregunta diferente.</p>
+    <div class="table-scroll" style="overflow-x:auto;">
+      <table aria-label="Presencia y saldos del efectivo">
+        <thead><tr><th scope="col">Dato</th><th scope="col">Qué representa</th></tr></thead>
+        <tbody>
+          <tr><td>Importe declarado</td><td>Contado de la caja menos el fondo que se conserva. Es el importe que acompaña al sobre en la recepción sellada.</td></tr>
+          <tr><td>Efectivo verificado</td><td>Conteo real después de abrir el sobre. Es la base para repartir depósitos.</td></tr>
+          <tr><td>Pendiente de depositar</td><td>Importe verificado que todavía queda disponible para aplicar a otro depósito.</td></tr>
+          <tr><td>Faltante por aclarar</td><td>Diferencia con su propio expediente y saldo. Puede seguir abierta después de conciliar los depósitos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="configuracion" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>Preparar Odoo</h2>
+    <ol>
+      <li><strong>Habilita las empresas y sucursales.</strong> Para preparar sobres, activa la sucursal de la caja. Para reportar y conciliar un depósito con varios sobres, activa también la empresa propietaria del diario bancario y las sucursales que participan.</li>
+      <li><strong>Asigna los permisos.</strong> En <strong>Ajustes → Usuarios y compañías → Usuarios</strong>, asigna <strong>Control de efectivo / Operación</strong> a los cajeros o encargados y al mensajero. Asigna <strong>Tesorería</strong> a quien autoriza diferencias de arqueo y revisa comprobantes. Quien aplica abonos o registra reposiciones bancarias necesita también acceso completo de <strong>Contabilidad</strong>.</li>
+      <li><strong>Configura la cuenta de tránsito.</strong> En el plan contable de la empresa, selecciona una cuenta activa de <strong>activo corriente</strong> con <strong>Permitir conciliación</strong>. Ejemplo de RDD: <strong>RDD700 · Efectivo en tránsito RDD</strong>. Usa una cuenta distinta de las cuentas de liquidez y suspenso del diario de caja.</li>
+      <li><strong>Configura cada caja.</strong> Abre su ficha en <strong>Punto de venta → Configuración → Puntos de venta</strong>. En <strong>Control de efectivo RDD</strong>, elige <strong>Cuenta de efectivo en tránsito</strong>. Comprueba que el método de efectivo utiliza un diario exclusivo de esa caja, de la misma sucursal y en la moneda de la empresa.</li>
+      <li><strong>Prepara el banco.</strong> Selecciona el diario bancario de la empresa fiscal en moneda local. Contabilidad registra o importa los abonos del extracto para poder seleccionarlos cuando revise los depósitos y las reposiciones.</li>
+    </ol>
+    <div style="background:#edf5ff;border-left:4px solid #3478bc;padding:12px 16px;margin-top:16px;">
+      <strong>Antes del primer turno</strong>
+      <p style="margin:6px 0 0;">Acuerda el fondo de cada caja, quién autoriza el arqueo y quién abre los sobres. Si la caja ya tiene una entrega preparada, Odoo espera la firma de recepción para abrir el siguiente turno.</p>
+    </div>
+  </section>
+
+  <section id="entrega" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>1. Cerrar caja, entregar y contar</h2>
+    <ol>
+      <li><strong>Caja.</strong> Cierra la sesión en el PDV. En la ficha de la sesión cerrada abre <strong>Entrega de efectivo</strong>. Captura el importe esperado del arqueo, confirma el contado que propone Odoo y registra el fondo que se queda en caja.</li>
+      <li><strong>Encargado o Tesorería.</strong> Registra el sello y asigna al mensajero. Comprueba el importe declarado antes de pulsar <strong>Preparar entrega</strong>. Si hay diferencia de arqueo, agrega el motivo y adjunta el acta o evidencia. Tesorería confirma la preparación y Odoo registra la incidencia del cierre.</li>
+      <li><strong>Mensajero.</strong> En el celular abre <strong>Sobres y entregas</strong> y el sobre asignado. En <strong>Recepción</strong>, coteja el sello, marca que está íntegro y traza o carga la firma. Pulsa <strong>Firmar recepción sellada</strong>. El acuse conserva el importe declarado y deja constancia de que el contenido se recibió sin contar.</li>
+      <li><strong>Conteo.</strong> Abre y cuenta cada sobre antes de mezclar efectivo. En <strong>Conteo</strong>, registra el importe real, describe el resultado y adjunta la evidencia. Pulsa <strong>Registrar conteo</strong>. Odoo conserva el declarado y el verificado, y abre una incidencia cuando los importes difieren.</li>
+    </ol>
+    <p style="background:#edf5ff;border-left:4px solid #3478bc;padding:12px 16px;">Al firmar, Odoo publica un cargo a <strong>Efectivo en tránsito</strong> y un abono a <strong>Caja</strong> por el declarado. La salida queda vinculada al sobre. El arqueo conserva su saldo original y el diario de efectivo queda con el fondo para la siguiente apertura.</p>
+    <div class="screens" style="display:flex;flex-wrap:wrap;gap:22px;">
+      <figure>
+        <a href="/rdd_cash_custody/static/description/captures/san-juan-firma.png"><img style="display:block;width:100%;height:auto;max-width:360px;border-radius:10px;" src="captures/san-juan-firma.png" alt="Recepción sellada de San Juan con importe declarado de $9,470 y trazo de firma de prueba" width="780" height="1688"></a>
+        <figcaption>San Juan. La firma acredita la recepción sellada de $9,470 declarados.</figcaption>
+      </figure>
+      <figure>
+        <a href="/rdd_cash_custody/static/description/captures/islas-conteo.png"><img style="display:block;width:100%;height:auto;max-width:360px;border-radius:10px;" src="captures/islas-conteo.png" alt="Ficha de conteo del sobre de Islas con el efectivo verificado" width="780" height="1688"></a>
+        <figcaption>Islas. El conteo de $7,500 coincide con el declarado.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="deposito" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>2. Reportar el depósito y conciliar el banco</h2>
+    <ol>
+      <li><strong>Mensajero.</strong> En <strong>Control de efectivo → Depósitos</strong>, crea un depósito. Selecciona la empresa y el diario bancario, y captura la fecha real, la referencia y el importe.</li>
+      <li>Agrega una línea por sobre verificado con el importe que vas a aplicar. La suma del reparto debe coincidir con el depósito. Si conservas efectivo para otro depósito, aplica solo la parte que depositaste en ese momento.</li>
+      <li>Adjunta el comprobante desde el selector de archivos y pulsa <strong>Reportar depósito</strong>. En el celular puedes elegir una foto de galería o tomarla desde el selector si tu equipo ofrece esa opción.</li>
+      <li><strong>Tesorería.</strong> Revisa que la fecha, la referencia, el importe y el reparto coincidan con la evidencia. Pulsa <strong>Validar comprobante</strong>.</li>
+      <li><strong>Contabilidad.</strong> Selecciona el abono publicado del mismo diario e importe y pulsa <strong>Aplicar y conciliar abono</strong>. Odoo sustituye la contrapartida en suspenso de la póliza bancaria con los abonos a tránsito de cada sobre y concilia exactamente el reparto.</li>
+    </ol>
+    <div class="screens" style="display:flex;flex-wrap:wrap;gap:22px;">
+      <figure>
+        <a href="/rdd_cash_custody/static/description/captures/deposito-16500-comprobante.png"><img style="display:block;width:100%;height:auto;max-width:360px;border-radius:10px;" src="captures/deposito-16500-comprobante.png" alt="Depósito de prueba por $16,500 con comprobante y reparto entre San Juan e Islas" width="780" height="1688"></a>
+        <figcaption>El depósito reúne $9,000 de San Juan y $7,500 de Islas.</figcaption>
+      </figure>
+      <figure>
+        <a href="/rdd_cash_custody/static/description/captures/deposito-16500-conciliado.png"><img style="display:block;width:100%;height:auto;max-width:360px;border-radius:10px;" src="captures/deposito-16500-conciliado.png" alt="Depósito revisado con confirmación bancaria en Odoo" width="780" height="1688"></a>
+        <figcaption>La confirmación en banco queda visible después de conciliar el abono.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="faltantes" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>3. Aclarar diferencias y aplicar reposiciones</h2>
+    <p>En <strong>Control de efectivo → Faltantes por aclarar</strong> puedes filtrar por sucursal, encargado y estado. El arqueo y el contenido del sobre tienen incidencias independientes. La primera compara esperado con contado en caja. La segunda compara declarado con verificado.</p>
+    <ol>
+      <li><strong>Tesorería.</strong> Abre la incidencia y pulsa <strong>Iniciar revisión</strong>. Consulta el sobre de origen y documenta la decisión. Para una aclaración manual, usa <strong>Resolver con evidencia</strong> y vincula la póliza publicada cuando corresponda.</li>
+      <li><strong>Contabilidad.</strong> Para un faltante de sobre que se recupera mediante abono bancario, usa <strong>Registrar reposición bancaria</strong>. En pantalla chica esta opción puede estar en el menú desplegable junto al botón principal.</li>
+      <li>Selecciona el abono publicado de la misma entidad, captura el importe de esa reposición y adjunta el comprobante. Guarda el registro.</li>
+      <li>Pulsa <strong>Aplicar y conciliar reposición</strong>. Odoo abona tránsito en la póliza bancaria y concilia ese importe contra la salida original del sobre. El saldo disminuye cuando queda conciliado y la incidencia se resuelve al cubrirlo por completo.</li>
+    </ol>
+    <div class="screens" style="display:flex;flex-wrap:wrap;gap:22px;">
+      <figure>
+        <a href="/rdd_cash_custody/static/description/captures/reposicion-20.png"><img style="display:block;width:100%;height:auto;max-width:360px;border-radius:10px;" src="captures/reposicion-20.png" alt="Reposición bancaria parcial de $20 vinculada a una incidencia de San Juan" width="780" height="1688"></a>
+        <figcaption>Primera reposición de $20. Una vez conciliada, quedan $30 por aclarar.</figcaption>
+      </figure>
+      <figure>
+        <a href="/rdd_cash_custody/static/description/captures/incidencia-resuelta.png"><img style="display:block;width:100%;height:auto;max-width:360px;border-radius:10px;" src="captures/incidencia-resuelta.png" alt="Incidencia del sobre de San Juan resuelta con saldo por aclarar igual a cero" width="780" height="1688"></a>
+        <figcaption>Tras conciliar los $30 restantes, el faltante del sobre queda resuelto.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="ejemplo" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>Ejemplo con San Juan e Islas</h2>
+    <p>Importes ficticios en MXN. Los dos sobres corresponden a la misma entidad fiscal.</p>
+    <div class="table-scroll" style="overflow-x:auto;">
+      <table aria-label="Ejemplo de cierre, sobres y depósitos">
+        <thead><tr><th scope="col">Etapa</th><th scope="col" class="amount">San Juan</th><th scope="col" class="amount">Islas</th></tr></thead>
+        <tbody>
+          <tr><td>Efectivo esperado al cierre</td><td class="amount">$10,000</td><td class="amount">$8,000</td></tr>
+          <tr><td>Efectivo contado</td><td class="amount">$9,970</td><td class="amount">$8,000</td></tr>
+          <tr><td>Fondo que permanece en caja</td><td class="amount">$500</td><td class="amount">$500</td></tr>
+          <tr><td>Importe declarado y trasladado al firmar</td><td class="amount">$9,470</td><td class="amount">$7,500</td></tr>
+          <tr><td>Efectivo verificado en el sobre</td><td class="amount">$9,420</td><td class="amount">$7,500</td></tr>
+          <tr><td>Aplicación al depósito conjunto de $16,500</td><td class="amount">$9,000</td><td class="amount">$7,500</td></tr>
+          <tr><td>Efectivo pendiente después del primer depósito</td><td class="amount">$420</td><td class="amount">$0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>El segundo depósito, por <strong>$420</strong>, completa el efectivo verificado de San Juan. Su diferencia de sobre, por <strong>$50</strong>, sigue abierta. Concilia una reposición de <strong>$20</strong> para reducirla a <strong>$30</strong> y otra de <strong>$30</strong> para resolverla. El faltante de <strong>$30 del arqueo</strong> mantiene su propio expediente.</p>
+  </section>
+
+  <section id="dudas" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>Dudas frecuentes</h2>
+    <dl>
+      <dt><strong>¿Qué reviso si la firma queda bloqueada?</strong></dt>
+      <dd style="margin:0 0 12px;">Verifica que el usuario sea el mensajero asignado, que el sello esté confirmado y que la caja tenga su cuenta de tránsito. El saldo del diario debe coincidir con el contado de la sesión cerrada.</dd>
+      <dt><strong>¿Puedo agrupar sobres de dos tiendas?</strong></dt>
+      <dd style="margin:0 0 12px;">Sí, cuando pertenecen a la misma entidad fiscal, están verificados y usan la moneda del depósito. Cada aplicación conserva su origen.</dd>
+      <dt><strong>¿Qué hago si el abono del banco difiere del comprobante?</strong></dt>
+      <dd style="margin:0 0 12px;">Deja el depósito pendiente de confirmación y aclara el importe con Tesorería. La conciliación automática utiliza un abono exacto por depósito, en moneda local.</dd>
+      <dt><strong>¿Qué pasa si Contabilidad deshace una conciliación?</strong></dt>
+      <dd style="margin:0 0 12px;">La confirmación bancaria se desactiva. Si se trata de una reposición, el faltante vuelve a mostrar el importe que quedó sin conciliar.</dd>
+      <dt><strong>¿Qué casos se resuelven con reposición automática?</strong></dt>
+      <dd style="margin:0;">La reposición bancaria se aplica a faltantes de contenido de un sobre con salida contabilizada. Los faltantes de arqueo y otras aclaraciones se documentan mediante la revisión y resolución manual con evidencia.</dd>
+    </dl>
+  </section>
+
+  <footer style="padding:16px 0;color:#4b5f77;font-size:14px;">Erik DMR · <a href="https://sayrax.com" style="color:#173b64;">sayrax.com</a></footer>
+</main>
+</body>
+</html>

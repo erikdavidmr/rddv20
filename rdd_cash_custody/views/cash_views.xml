@@ -156,7 +156,8 @@
         <field name="name">Faltantes por aclarar</field><field name="res_model">rdd.cash.incident</field><field name="view_mode">list,form</field>
         <field name="context">{'search_default_open': 1, 'search_default_shortage': 1}</field>
     </record>
-    <menuitem id="menu_cash" name="Control de efectivo" groups="group_cash_operator"/>
+    <menuitem id="menu_cash" name="Control de efectivo" groups="group_cash_operator"
+              web_icon="rdd_cash_custody,static/description/icon.png"/>
     <menuitem id="menu_envelopes" name="Sobres y entregas" parent="menu_cash" action="action_envelopes" sequence="10"/>
     <menuitem id="menu_deposits" name="Depósitos" parent="menu_cash" action="action_deposits" sequence="20"/>
     <menuitem id="menu_incidents" name="Faltantes por aclarar" parent="menu_cash" action="action_incidents" sequence="30"/>
