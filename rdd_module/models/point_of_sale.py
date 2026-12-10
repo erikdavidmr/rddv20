@@ -17,13 +17,6 @@ class InheritPosConfig(models.Model):
     prefix = fields.Char('Prefijo')
     suffix = fields.Char('Sufijo')
     
-    def _get_default_params(self):
-        params = super()._get_default_params()
-        if 'puc_multicompany' not in params['product_product']['fields']:
-            params['product_product']['fields'].append('puc_multicompany')
-        return params
-    
-
 class PosPaymentMethod(models.Model):
     _inherit = 'pos.payment.method'
 

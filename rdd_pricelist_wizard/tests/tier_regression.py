@@ -55,7 +55,8 @@ class TierRegression(unittest.TestCase):
         for v in [10,11]: self.Item.create({'pricelist_id':69,'product_tmpl_id':self.p.id,'applied_on':'1_product','compute_price':'fixed','fixed_price':v,'min_quantity':1})
         with self.cr.savepoint(),self.assertRaises(UserError):self.p.action_import_price_tiers()
     def test_margin_uses_standard_cost_not_puc(self):
-        self.p.write({'puc_multicompany':900,'puc_field':800})
+        if 'puc_multicompany' in self.p._fields:
+            self.p.write({'puc_multicompany':900,'puc_field':800})
         t=self.tier(price=10)
         self.assertEqual(t.cost_price,6);self.assertAlmostEqual(t.margin,40)
         self.p.standard_price=7
@@ -145,7 +146,8 @@ class TierRegression(unittest.TestCase):
         self.assertEqual(w.line_ids.min_quantity,.001)
 
     def test_legacy_wizard_uses_tiers_and_standard_cost(self):
-        self.p.puc_multicompany=999
+        if 'puc_multicompany' in self.p._fields:
+            self.p.puc_multicompany=999
         w=self.env['rdd.pricelist.assign.wizard'].create({'product_tmpl_id':self.p.id,'regular_price':12,'apply_wholesale':True,'wholesale_price':10,'wholesale_min_qty':5,'target_pricelist_ids':[Command.set([69])]})
         self.assertEqual(w.cost_price,6);w.action_apply_prices()
         self.assertEqual(len(self.p.price_tier_ids),2);self.assertEqual(len(self.rules()),2)

@@ -19,14 +19,6 @@ class TestRddModuleMigrationContract(TransactionCase):
 
     def test_migrated_field_names_remain_available(self):
         expected_fields = {
-            "product.template": {
-                "puc_field",
-                "puc_multicompany",
-                "puc_edit",
-                "puc_multicompany_edit",
-                "puc_group",
-            },
-            "product.product": {"puc_field", "puc_multicompany"},
             "res.users": {"user_warehouse"},
             "product.pricelist": {
                 "days_apply",
@@ -43,11 +35,11 @@ class TestRddModuleMigrationContract(TransactionCase):
                 f"Missing fields on {model_name}: {field_names - set(self.env[model_name]._fields)}",
             )
 
-    def test_pos_product_loader_keeps_puc_and_standard_price_inputs(self):
+    def test_pos_product_loader_keeps_standard_cost_inputs(self):
         config = self.env["pos.config"].search([], limit=1)
         self.assertTrue(config, "The isolated POS test database must contain a POS config")
         fields = set(self.env["product.product"]._load_pos_data_fields(config))
-        self.assertTrue({"puc_multicompany", "standard_price", "lst_price", "product_tmpl_id"} <= fields)
+        self.assertTrue({"standard_price", "lst_price", "product_tmpl_id"} <= fields)
 
     def test_warehouse_restrictions_still_use_assigned_warehouses(self):
         expected_rules = {
@@ -64,26 +56,14 @@ class TestRddModuleMigrationContract(TransactionCase):
             }[xmlid])
             self.assertIn(expected_domain_part, rule.domain)
 
-    def test_puc_is_isolated_per_company_and_used_as_cost(self):
-        company_a = self.env.company
-        company_b = self.env["res.company"].create({
-            "name": "RDD PUC Company B",
-            "currency_id": company_a.currency_id.id,
-        })
-        template = self.env["product.template"].create({
-            "name": "RDD Company Dependent PUC Test",
-            "list_price": 100.0,
-        })
-
-        template.with_company(company_a).puc_multicompany = 12.5
-        template.with_company(company_b).puc_multicompany = 38.75
-
-        self.assertEqual(template.with_company(company_a).puc_multicompany, 12.5)
-        self.assertEqual(template.with_company(company_b).puc_multicompany, 38.75)
-
-        product = template.product_variant_id.with_company(company_a)
-        costs = product._price_compute("standard_price", company=company_a)
-        self.assertEqual(costs[product.id], 12.5)
+    def test_optional_retirement_fields_follow_module_state(self):
+        retirement = self.env['ir.module.module'].search([('name', '=', 'rdd_puc_retirement')])
+        installed = retirement.state == 'installed'
+        self.assertEqual('puc_multicompany' in self.env['product.template']._fields, installed)
+        if not installed:
+            template = self.env['product.template'].create({'name': 'QA standard cost', 'standard_price': 12.5})
+            product = template.product_variant_id
+            self.assertEqual(product._price_compute('standard_price')[product.id], product.standard_price)
 
     def test_markup_rdd_converts_margin_to_core_pricelist_discount(self):
         pricelist = self.env["product.pricelist"].create({

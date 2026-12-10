@@ -1,0 +1,11 @@
+{'name': 'RDD - Retirada de PUC (Sayrax)',
+ 'version': '20.0.1.0.0',
+ 'author': 'Erik DMR',
+ 'website': 'https://sayrax.com',
+ 'license': 'LGPL-3',
+ 'depends': ['rdd_module'],
+ 'pre_init_hook': 'pre_init_hook',
+ 'data': ['security/groups.xml', 'views/product.xml', 'data/cron.xml'],
+ 'assets': {'point_of_sale._assets_pos': ['rdd_puc_retirement/static/src/app/models/product_product.js']},
+ 'installable': True,
+ 'application': False}

@@ -1,0 +1,94 @@
+{
+  "stage": "installed",
+  "quotes": 160,
+  "f4": 80,
+  "budgets": 20,
+  "documents": {
+    "product.template": 5855,
+    "product.product": 5855,
+    "pos.order": 11,
+    "pos.order.line": 34,
+    "account.move": 18,
+    "stock.move": 36,
+    "purchase.order": 0
+  },
+  "puc_fields": [
+    {
+      "id": 14547,
+      "model": "product.template",
+      "name": "puc_edit",
+      "modules": "rdd_module, rdd_puc_retirement"
+    },
+    {
+      "id": 14553,
+      "model": "product.product",
+      "name": "puc_edit",
+      "modules": "rdd_module, rdd_puc_retirement"
+    },
+    {
+      "id": 14545,
+      "model": "product.template",
+      "name": "puc_field",
+      "modules": "rdd_module, rdd_puc_retirement"
+    },
+    {
+      "id": 14550,
+      "model": "product.product",
+      "name": "puc_field",
+      "modules": "rdd_module, rdd_puc_retirement"
+    },
+    {
+      "id": 14549,
+      "model": "product.template",
+      "name": "puc_group",
+      "modules": "rdd_module, rdd_puc_retirement"
+    },
+    {
+      "id": 14554,
+      "model": "product.product",
+      "name": "puc_group",
+      "modules": "rdd_module, rdd_puc_retirement"
+    },
+    {
+      "id": 14546,
+      "model": "product.template",
+      "name": "puc_multicompany",
+      "modules": "rdd_module, rdd_puc_retirement"
+    },
+    {
+      "id": 14551,
+      "model": "product.product",
+      "name": "puc_multicompany",
+      "modules": "rdd_module, rdd_puc_retirement"
+    },
+    {
+      "id": 14548,
+      "model": "product.template",
+      "name": "puc_multicompany_edit",
+      "modules": "rdd_module, rdd_puc_retirement"
+    },
+    {
+      "id": 14552,
+      "model": "product.product",
+      "name": "puc_multicompany_edit",
+      "modules": "rdd_module, rdd_puc_retirement"
+    }
+  ],
+  "module_states": [
+    {
+      "id": 1578,
+      "name": "rdd_module",
+      "state": "installed"
+    },
+    {
+      "id": 1584,
+      "name": "rdd_pricelist_wizard",
+      "state": "installed"
+    },
+    {
+      "id": 1587,
+      "name": "rdd_puc_retirement",
+      "state": "installed"
+    }
+  ]
+}

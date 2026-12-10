@@ -1,0 +1,33 @@
+{
+  "stage": "after",
+  "quotes": 160,
+  "f4": 80,
+  "budgets": 20,
+  "documents": {
+    "product.template": 5855,
+    "product.product": 5855,
+    "pos.order": 11,
+    "pos.order.line": 34,
+    "account.move": 18,
+    "stock.move": 36,
+    "purchase.order": 0
+  },
+  "puc_fields": [],
+  "module_states": [
+    {
+      "id": 1578,
+      "name": "rdd_module",
+      "state": "installed"
+    },
+    {
+      "id": 1584,
+      "name": "rdd_pricelist_wizard",
+      "state": "installed"
+    },
+    {
+      "id": 1587,
+      "name": "rdd_puc_retirement",
+      "state": "uninstalled"
+    }
+  ]
+}

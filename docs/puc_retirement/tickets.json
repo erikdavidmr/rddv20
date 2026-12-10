@@ -1,0 +1,152 @@
+[
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-GNL",
+    "pricelist": 69,
+    "total": 28.49
+  },
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-PAQ",
+    "pricelist": 69,
+    "total": 273.52
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-GNL",
+    "pricelist": 69,
+    "total": 27.71
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-PAQ",
+    "pricelist": 69,
+    "total": 276.66
+  },
+  {
+    "type": "joint",
+    "pricelist": 69,
+    "total": 606.39,
+    "sum_f4": 606.38
+  },
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-GNL",
+    "pricelist": 70,
+    "total": 28.49
+  },
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-PAQ",
+    "pricelist": 70,
+    "total": 315.61
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-GNL",
+    "pricelist": 70,
+    "total": 27.71
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-PAQ",
+    "pricelist": 70,
+    "total": 249.16
+  },
+  {
+    "type": "joint",
+    "pricelist": 70,
+    "total": 620.97,
+    "sum_f4": 620.97
+  },
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-GNL",
+    "pricelist": 73,
+    "total": 29.06
+  },
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-PAQ",
+    "pricelist": 73,
+    "total": 279.0
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-GNL",
+    "pricelist": 73,
+    "total": 28.26
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-PAQ",
+    "pricelist": 73,
+    "total": 282.2
+  },
+  {
+    "type": "joint",
+    "pricelist": 73,
+    "total": 618.53,
+    "sum_f4": 618.52
+  },
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-GNL",
+    "pricelist": 74,
+    "total": 29.06
+  },
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-PAQ",
+    "pricelist": 74,
+    "total": 321.93
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-GNL",
+    "pricelist": 74,
+    "total": 28.26
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-PAQ",
+    "pricelist": 74,
+    "total": 254.15
+  },
+  {
+    "type": "joint",
+    "pricelist": 74,
+    "total": 633.4,
+    "sum_f4": 633.4
+  },
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-GNL",
+    "pricelist": 95,
+    "total": 28.49
+  },
+  {
+    "type": "single",
+    "product": "PILOT-GOMLN-PAQ",
+    "pricelist": 95,
+    "total": 227.93
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-GNL",
+    "pricelist": 95,
+    "total": 27.71
+  },
+  {
+    "type": "single",
+    "product": "PILOT-PALCOR-PAQ",
+    "pricelist": 95,
+    "total": 221.65
+  },
+  {
+    "type": "joint",
+    "pricelist": 95,
+    "total": 505.79,
+    "sum_f4": 505.78
+  }
+]

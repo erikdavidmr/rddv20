@@ -12,7 +12,7 @@
     'author': "gerardosarracino,erikdmr",
     'license': 'OPL-1',
     'category': 'Project',
-    'version': '20.0.2.1.0',
+    'version': '20.0.2.2.0',
     'depends': ['base', 'mail', 'point_of_sale', 'pos_hr', 'product', 'sale', 'stock','stock_delivery', 'l10n_mx_edi', 'purchase', 'hr'],
 
     'data': [
@@ -23,7 +23,6 @@
         'views/res_users.xml',
         'views/pricelist.xml',
         'views/pos_config.xml',
-        'views/product.xml',
         'views/pricelist_issue_views.xml',
     ],
     
@@ -32,11 +31,9 @@
             'rdd_module/static/src/scss/studio_icon.scss',
         ],
         'point_of_sale.assets': [
-            "rdd_module/static/src/app/models/*",
             "rdd_module/static/src/app/navbar/closing_popup/closing_popup.xml",
         ],
         'point_of_sale._assets_pos': [
-            "rdd_module/static/src/app/models/*",
             "rdd_module/static/src/app/navbar/closing_popup/closing_popup.xml",
         ],
         'point_of_sale.customer_display_assets': [
