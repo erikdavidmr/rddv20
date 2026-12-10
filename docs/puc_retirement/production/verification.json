@@ -1,0 +1,66 @@
+{
+  "database": "rddv20v1_20",
+  "documents_prices_preserved": {
+    "sale.order.line": {
+      "count": 2,
+      "sha256": "b22605456013ef021d7590e703c9142a8333393a229a9ba311d5149f809f01bf"
+    },
+    "sale.order": {
+      "count": 2,
+      "sha256": "f0e64c0b5dd8042c709c08cc5844a25cd30149236ade73dff3fbba0e6c336422"
+    },
+    "account.move.line": {
+      "count": 45,
+      "sha256": "fbcdd4a25ec77bc2c255fa6d7a74c67e1a50ab6efcc1af6e25896500d6550f57"
+    },
+    "account.move": {
+      "count": 18,
+      "sha256": "95c2e1f5080ffe3bdb709b6849f9d1cef844beb522874ade5fe6dc1e678fd308"
+    },
+    "pos.order.line": {
+      "count": 30,
+      "sha256": "80c7311a258709d008d695466ed4d681e6a361ea8e148640bad7494fc7293a26"
+    },
+    "pos.order": {
+      "count": 7,
+      "sha256": "c486c7d586ea63848ba80f18089d615be34a84c44259296ad71257ecaf7c4cfd"
+    }
+  },
+  "counts_preserved": {
+    "product.template": 5857,
+    "product.product": 5857,
+    "res.partner": 5512,
+    "stock.move": 32,
+    "stock.quant": 21,
+    "purchase.order": 0
+  },
+  "costs_and_catalog_preserved": true,
+  "non_puc_permissions_preserved": true,
+  "puc_fields_removed": true,
+  "f4_checks": 40,
+  "margin_and_card_checks": 44,
+  "ticket_totals": {
+    "69": 606.39,
+    "70": 620.97,
+    "73": 618.53,
+    "74": 633.4,
+    "95": 505.79
+  },
+  "module_states": [
+    {
+      "id": 1578,
+      "name": "rdd_module",
+      "state": "installed"
+    },
+    {
+      "id": 1584,
+      "name": "rdd_pricelist_wizard",
+      "state": "installed"
+    },
+    {
+      "id": 1587,
+      "name": "rdd_puc_retirement",
+      "state": "uninstalled"
+    }
+  ]
+}

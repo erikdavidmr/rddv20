@@ -1,6 +1,6 @@
-# Separación y desinstalación de PUC — solo clon
+# Separación y desinstalación de PUC — QA y despliegue autorizado
 
-## Alcance y estado
+## Alcance y estado de la prueba inicial
 
 Implementación local en rddv20_repo y candidata bajo /tmp/puc-stage-a y /tmp/puc-stage-b del contenedor. Se usó exclusivamente la base rddv20v1_tiers_test. No se hizo git pull en el checkout del servidor principal, no se actualizó su base y no se reinició su servicio. El repositorio principal del servidor permanece en 0eefe1f; la copia candidata es independiente. No se hizo commit/push de esta entrega.
 
@@ -42,3 +42,15 @@ Odoo 20 será un arranque limpio. Se migrarán contactos, catálogo de productos
 Por tanto, igualar todos los precios históricos PUC no es un criterio de aceptación ni una condición para retirar PUC. El comparativo histórico queda como diagnóstico. Los criterios de arranque son: costo inicial correcto por compañía/unidad para los productos sujetos a margen; método AVCO configurado; fórmula de margen sobre venta acordada y herencia de tarjeta; preservación del precio pactado en los documentos abiertos; y saldos iniciales sin duplicidad con documentos migrados. Las diferencias previstas por abandonar PUC son aceptadas como cambio de modelo. Los costos cero del clon no demuestran que los costos iniciales del arranque futuro estén completos.
 
 Esta aclaración no autoriza borrar datos de la base principal ni cargar saldos o documentos sin el procedimiento y archivos de migración correspondientes. No se ejecutaron esas acciones.
+
+## Retirada autorizada en rddv20v1
+
+Tras la aclaración de arranque limpio, el usuario autorizó expresamente retirar PUC en rddv20v1, hacer commit/push, preservar precios fijos de documentos pendientes y no borrar otros datos. Código publicado: 01ce441. Se preservó el checkout original para instalar primero el módulo temporal y después actualizar el núcleo limpio y desinstalar únicamente PUC.
+
+La aplicación estuvo detenida durante respaldo y cambios, sin operaciones concurrentes. Respaldo PostgreSQL y filestore con catálogos verificados: /opt/sayrax/backups/rddv20v1/puc-main-20261210T032709Z. La instantánea privada document_snapshot.json contiene huellas de todos los precios y saldos existentes. El guard final comparó documentos completos antes/después; no modificó líneas ni provocó recálculos guardados.
+
+Resultado: rdd_module y rdd_pricelist_wizard siguen instalados; rdd_puc_retirement queda desinstalado. Sin campos, columnas, tareas ni vistas PUC. Se conservaron precios y estados de 2 pedidos de venta y sus 2 líneas, 18 movimientos contables y sus 45 líneas, y 7 pedidos POS con 30 líneas. Se conservaron 5,857 productos/variantes, 5,512 contactos, 32 movimientos de inventario, 21 quants y cero compras. Costos por compañía, catálogo y permisos no PUC idénticos.
+
+Verificación de solo lectura: 40 cálculos F4 por cantidad/presupuesto, 44 comprobaciones de margen y herencia tarjeta, y cinco tickets nativos en memoria sin persistencia. Totales: regular efectivo 606.39; regular tarjeta 618.53; mayoreo efectivo 620.97; mayoreo tarjeta 633.40; L1 efectivo 505.79. No se procesaron pagos, timbrados ni ventas de prueba en la principal. La prueba visual de retirada permanece la realizada en el clon, documentada arriba.
+
+La retirada elimina deliberadamente los datos y componentes PUC; no ejecuta la limpieza general ni la carga de costos/saldos iniciales del nuevo arranque. Servicio running/healthy y login HTTP 200 después de volver a habilitarlo. Los POS abiertos deben recargarse para abandonar los recursos anteriores. Evidencia en production/verification.json; procedimiento en production/deploy.sh y production/guard.py.
