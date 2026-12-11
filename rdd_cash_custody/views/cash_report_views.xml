@@ -1,0 +1,123 @@
+<odoo>
+    <record id="cash_report_closure_list" model="ir.ui.view">
+        <field name="name">rdd.cash.report.closure.list</field>
+        <field name="model">rdd.cash.report.closure</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="closing_date"/><field name="company_id" optional="hide"/><field name="branch_id"/>
+                <field name="config_id"/><field name="session_id"/><field name="envelope_id"/>
+                <field name="currency_id"/>
+                <field name="has_cash_count" optional="hide"/>
+                <field name="counted"/><field name="delivered" optional="hide"/>
+                <field name="to_deliver" optional="hide"/><field name="unverified" optional="hide"/><field name="verified"/>
+                <field name="reported" optional="hide"/><field name="to_deposit"/><field name="confirmed"/>
+                <field name="to_confirm" optional="hide"/><field name="shortage"/>
+                <field name="surplus" optional="hide"/><field name="recovered" optional="hide"/>
+                <field name="deposit_refs" optional="hide"/><field name="recovery_refs" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="cash_report_closure_form" model="ir.ui.view">
+        <field name="name">rdd.cash.report.closure.form</field>
+        <field name="model">rdd.cash.report.closure</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_open_session" type="object" string="Abrir cierre del PDV"/>
+                    <button name="action_open_envelope" type="object" string="Abrir sobre" invisible="not envelope_id"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Origen">
+                            <field name="closing_date"/><field name="company_id"/><field name="branch_id"/>
+                            <field name="config_id"/><field name="session_id"/><field name="envelope_id"/>
+                            <field name="currency_id"/><field name="has_cash_count"/>
+                        </group>
+                        <group string="Caja y custodia">
+                            <field name="counted" invisible="not has_cash_count"/><field name="to_deliver"/>
+                            <field name="delivered"/><field name="unverified"/><field name="verified"/><field name="to_deposit"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Depósitos"><field name="reported"/><field name="confirmed"/>
+                            <field name="to_confirm"/><field name="deposit_refs"/></group>
+                        <group string="Diferencias y reposiciones"><field name="shortage"/><field name="surplus"/>
+                            <field name="recovered"/><field name="recovery_refs"/></group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="cash_report_form" model="ir.ui.view">
+        <field name="name">rdd.cash.report.form</field>
+        <field name="model">rdd.cash.report</field>
+        <field name="arch" type="xml">
+            <form string="Reporte consolidado de efectivo" delete="0">
+                <header>
+                    <button name="action_generate" string="Consultar" class="oe_highlight" type="object"/>
+                    <button name="action_export_xlsx" string="Exportar Excel" type="object" invisible="not generated_at"/>
+                </header>
+                <sheet>
+                    <h1>Reporte consolidado de efectivo</h1>
+                    <group>
+                        <group>
+                            <field name="date_from"/><field name="date_to"/>
+                            <field name="generated_at" readonly="1" invisible="not generated_at"/>
+                            <field name="report_timezone" readonly="1" invisible="not generated_at"/>
+                        </group>
+                        <group>
+                            <field name="allowed_root_ids" invisible="1"/><field name="allowed_branch_ids" invisible="1"/>
+                            <field name="company_id" domain="[('id','in',allowed_root_ids)]" options="{'no_create': True}"/>
+                            <field name="branch_id" domain="[('id','in',allowed_branch_ids)]" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        Las fechas filtran cierres de PDV. Los depósitos y las reposiciones se atribuyen a su cierre de origen con los saldos al momento de la consulta.
+                    </div>
+                    <notebook invisible="not generated_at">
+                        <page string="Por sucursal y fecha">
+                            <field name="branch_ids" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="closing_date"/><field name="company_id"/><field name="branch_id"/><field name="currency_id"/>
+                                    <field name="closure_count"/><field name="without_envelope"/>
+                                    <field name="without_cash_count" optional="hide"/>
+                                    <field name="counted"/><field name="delivered"/><field name="to_deposit"/>
+                                    <field name="confirmed"/><field name="shortage"/>
+                                    <field name="to_deliver" optional="hide"/><field name="unverified" optional="hide"/>
+                                    <field name="verified" optional="hide"/><field name="reported" optional="hide"/>
+                                    <field name="to_confirm" optional="hide"/><field name="surplus" optional="hide"/>
+                                    <field name="recovered" optional="hide"/>
+                                    <button type="object" name="action_open_closures" string="Ver cierres" icon="fa-list"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Totales por empresa">
+                            <field name="total_ids" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="company_id"/><field name="currency_id"/><field name="closure_count"/><field name="without_envelope"/>
+                                    <field name="without_cash_count" optional="hide"/>
+                                    <field name="counted"/><field name="delivered"/><field name="to_deposit"/>
+                                    <field name="confirmed"/><field name="shortage"/>
+                                    <field name="to_deliver" optional="hide"/><field name="unverified" optional="hide"/>
+                                    <field name="verified" optional="hide"/><field name="reported" optional="hide"/>
+                                    <field name="to_confirm" optional="hide"/><field name="surplus" optional="hide"/>
+                                    <field name="recovered" optional="hide"/>
+                                    <button type="object" name="action_open_closures" string="Ver cierres" icon="fa-list"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_cash_report" model="ir.actions.act_window">
+        <field name="name">Reporte consolidado</field>
+        <field name="res_model">rdd.cash.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="cash_report_form"/>
+        <field name="target">current</field>
+    </record>
+    <menuitem id="menu_cash_report" name="Reporte consolidado" parent="menu_cash"
+              action="action_cash_report" groups="group_cash_reviewer" sequence="40"/>
+</odoo>

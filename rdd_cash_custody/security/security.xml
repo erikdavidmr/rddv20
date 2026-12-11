@@ -80,4 +80,40 @@
         <field name="group_id" ref="group_cash_reviewer"/>
         <field name="operation">cru</field>
     </record>
+    <record id="cash_report_treasury" model="ir.access">
+        <field name="name">Tesorería genera y exporta reportes de efectivo</field>
+        <field name="model_id" ref="model_rdd_cash_report"/>
+        <field name="group_id" ref="group_cash_reviewer"/>
+        <field name="operation">cru</field>
+    </record>
+    <record id="cash_report_active_companies" model="ir.access">
+        <field name="name">Reporte dentro de las compañías activas</field>
+        <field name="model_id" ref="model_rdd_cash_report"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('scope_company_ids', 'not any', [('id', 'not in', company_ids)])]</field>
+    </record>
+    <record id="cash_report_group_treasury" model="ir.access">
+        <field name="name">Tesorería consulta resúmenes de efectivo</field>
+        <field name="model_id" ref="model_rdd_cash_report_group"/>
+        <field name="group_id" ref="group_cash_reviewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="cash_report_group_active_companies" model="ir.access">
+        <field name="name">Resúmenes de compañías activas</field>
+        <field name="model_id" ref="model_rdd_cash_report_group"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('report_id.scope_company_ids', 'not any', [('id', 'not in', company_ids)]), ('companies_in_scope', 'not any', [('id', 'not in', company_ids)])]</field>
+    </record>
+    <record id="cash_report_closure_treasury" model="ir.access">
+        <field name="name">Tesorería consulta cierres del reporte</field>
+        <field name="model_id" ref="model_rdd_cash_report_closure"/>
+        <field name="group_id" ref="group_cash_reviewer"/>
+        <field name="operation">r</field>
+    </record>
+    <record id="cash_report_closure_active_companies" model="ir.access">
+        <field name="name">Cierres de compañías activas</field>
+        <field name="model_id" ref="model_rdd_cash_report_closure"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('report_id.scope_company_ids', 'not any', [('id', 'not in', company_ids)]), ('branch_id','in',company_ids)]</field>
+    </record>
 </odoo>

@@ -31,7 +31,7 @@
     <p style="margin:0 0 8px;font-size:14px;">Sayrax · Odoo 20 · Guía de configuración y uso</p>
     <h1 style="margin:0 0 12px;font-size:30px;line-height:1.2;color:#fff;">Control de efectivo RDD</h1>
     <p style="margin:0 0 12px;">Sigue el efectivo desde el cierre del PDV hasta el banco. Cada sobre conserva su firma, su conteo, sus depósitos y las diferencias pendientes de aclarar.</p>
-    <p style="margin:0;font-size:14px;">Versión 20.0.1.3.2 · Capturas de Odoo en el clon con datos ficticios</p>
+    <p style="margin:0;font-size:14px;">Versión 20.0.1.4.0 · Capturas de Odoo en el clon con datos ficticios</p>
   </header>
 
   <nav aria-label="Contenido de la guía" style="margin:0 0 16px;">
@@ -41,6 +41,7 @@
     <a href="#deposito">Depósito y banco</a>
     <a href="#faltantes">Faltantes y reposiciones</a>
     <a href="#ejemplo">Ejemplo completo</a>
+    <a href="#reporte">Reporte consolidado</a>
     <a href="#dudas">Dudas frecuentes</a>
   </nav>
 
@@ -157,6 +158,17 @@
       </table>
     </div>
     <p>El segundo depósito, por <strong>$420</strong>, completa el efectivo verificado de San Juan. Su diferencia de sobre, por <strong>$50</strong>, sigue abierta. Concilia una reposición de <strong>$20</strong> para reducirla a <strong>$30</strong> y otra de <strong>$30</strong> para resolverla. El faltante de <strong>$30 del arqueo</strong> mantiene su propio expediente.</p>
+  </section>
+
+  <section id="reporte" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>Reporte consolidado para Tesorería</h2>
+    <ol>
+      <li>En <strong>Control de efectivo → Reporte consolidado</strong>, escoge un periodo de cierres. Puedes limitar la consulta a una empresa fiscal o sucursal.</li>
+      <li>Pulsa <strong>Consultar</strong> para ver el efectivo contado, lo entregado, los depósitos y las diferencias por sucursal y fecha. <strong>Totales por empresa</strong> resume el periodo por entidad y moneda.</li>
+      <li>Pulsa <strong>Ver cierres</strong> para abrir las sesiones que componen una fila. En cada cierre puedes revisar el sobre y las referencias y fechas de sus depósitos y reposiciones conciliadas.</li>
+      <li>Pulsa <strong>Exportar Excel</strong> para descargar la consulta con el resumen por sucursal y fecha, los totales por empresa y el detalle por cierre.</li>
+    </ol>
+    <p>El rango filtra la fecha del cierre del PDV. Los abonos posteriores se atribuyen al cierre de origen y los saldos reflejan el momento de la consulta.</p>
   </section>
 
   <section id="dudas" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">

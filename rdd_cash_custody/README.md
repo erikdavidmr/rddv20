@@ -25,3 +25,11 @@ Al pulsar **Aplicar y conciliar reposición**, Odoo toma la póliza del abono ba
 La modalidad implementada es una reposición abonada en banco por un faltante de contenido del sobre con salida contabilizada. La bandeja conserva la resolución manual con evidencia y póliza existente para las demás aclaraciones. Las incidencias bancarias, la captura automática del arqueo previo al ajuste y la validación visual móvil quedan para las entregas siguientes.
 
 La prueba de integración está etiquetada `rdd_cash_custody` y usa el clon RDD con San Juan e Islas. Los usuarios, sobres, depósitos y asientos de prueba se crean en la transacción de pruebas y se revierten al terminar.
+
+## Reporte consolidado de efectivo
+
+En **Control de efectivo → Reporte consolidado**, Tesorería elige un rango de fechas de cierre y, si lo necesita, una empresa fiscal o una sucursal. **Consultar** muestra una fila por sucursal, fecha y moneda y un total del periodo por empresa y moneda. El botón **Ver cierres** abre el detalle de las sesiones de esa fila. Desde el detalle puedes abrir el cierre original o el sobre con los permisos correspondientes.
+
+El rango se interpreta en la zona horaria del usuario. Los saldos son los vigentes al consultar y los depósitos se asignan al cierre de origen aunque el abono sea posterior. En el detalle se conservan la fecha y la referencia de cada depósito o reposición conciliada. Los cierres sin sobre forman parte del reporte. La columna **Sin conteo registrado** identifica los cierres cuyo conteo no está disponible para sumar en la moneda de la fila.
+
+**Exportar Excel** descarga los mismos resultados de la consulta en tres hojas. **Por sucursal y fecha**, **Totales por empresa** y **Detalle por cierre**. Para reflejar un movimiento posterior, pulsa **Consultar** antes de exportar de nuevo.

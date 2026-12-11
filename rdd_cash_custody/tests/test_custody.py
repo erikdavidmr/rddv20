@@ -256,3 +256,62 @@ class TestCashCustody(TransactionCase):
         second.action_reconcile()
         self.assertEqual(shortage.state, "resolved")
         self.assertEqual(shortage.balance, 0)
+
+        # The consolidated report allocates the bank credit to the original
+        # closures and keeps cash pending separate from shortage cases.
+        self._assert_consolidated_report(env, accountant, courier, root, san_juan, islas, sj, isl)
+
+    def _assert_consolidated_report(self, env, accountant, courier, root, san_juan, islas, sj, isl):
+        from io import BytesIO
+        from zipfile import ZipFile
+        from xml.etree import ElementTree as ET
+
+        day = fields.Datetime.context_timestamp(sj.with_user(accountant), sj.session_id.stop_at).date()
+        Report = env["rdd.cash.report"].with_user(accountant)
+        report = Report.create({"date_from": day, "date_to": day, "company_id": root.id})
+        report.action_generate()
+        detail = report.closure_ids
+        sj_row = detail.filtered(lambda row: row.session_id == sj.session_id)
+        islas_row = detail.filtered(lambda row: row.session_id == isl.session_id)
+        self.assertEqual(len(sj_row), 1)
+        self.assertEqual(len(islas_row), 1)
+        self.assertEqual([sj_row.counted, sj_row.delivered, sj_row.verified], [9970, 9470, 9420])
+        self.assertEqual([sj_row.reported, sj_row.confirmed, sj_row.to_deposit, sj_row.shortage], [9420, 9420, 0, 30])
+        self.assertEqual(sj_row.recovered, 50)
+        self.assertEqual(islas_row.confirmed, 7500)
+        self.assertEqual(islas_row.shortage, 0)
+        summary = report.branch_ids.filtered(lambda row: row.branch_id == san_juan and row.closing_date == day)
+        total = report.total_ids.filtered(lambda row: row.company_id == root)
+        self.assertEqual(len(summary), 1)
+        self.assertEqual(len(total), 1)
+        self.assertEqual(summary.confirmed, sum(detail.filtered(lambda row: row.branch_id == san_juan).mapped("confirmed")))
+        self.assertEqual(total.confirmed, sum(detail.mapped("confirmed")))
+        self.assertIn(sj_row.id, summary.action_open_closures()["domain"][0][2])
+        self.assertIn(sj.session_id.name, sj_row.session_id.display_name)
+        self.assertIn("QA-DEP-01", sj_row.deposit_refs)
+        self.assertIn("QA-REP-30", sj_row.recovery_refs)
+
+        action = report.action_export_xlsx()
+        self.assertIn("download=true", action["url"])
+        with ZipFile(BytesIO(report.export_file.content)) as book:
+            ns = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+            workbook = ET.fromstring(book.read("xl/workbook.xml"))
+            self.assertEqual([sheet.attrib["name"] for sheet in workbook.findall(".//x:sheet", ns)],
+                             ["Por sucursal y fecha", "Totales por empresa", "Detalle por cierre"])
+            self.assertIn(b"QA-DEP-01", book.read("xl/sharedStrings.xml"))
+            self.assertIn(b"9420", book.read("xl/worksheets/sheet3.xml"))
+        with self.assertRaises(AccessError):
+            report.with_user(courier).action_generate()
+
+        with self.assertRaises(AccessError):
+            report.with_context(allowed_company_ids=[root.id, san_juan.id]).check_access("read")
+        report.write({"branch_id": islas.id})
+        self.assertFalse(report.closure_ids)
+        report.action_generate()
+        self.assertTrue(report.closure_ids)
+        self.assertEqual(report.closure_ids.branch_id, islas)
+        restricted = Report.with_context(allowed_company_ids=[root.id, san_juan.id]).create({
+            "date_from": day, "date_to": day, "company_id": root.id,
+        })
+        restricted.action_generate()
+        self.assertEqual(restricted.closure_ids.branch_id, san_juan)
