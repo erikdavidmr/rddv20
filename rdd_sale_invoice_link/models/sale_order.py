@@ -14,7 +14,7 @@ class SaleOrder(models.Model):
     )
     rdd_all_invoice_ids = fields.Many2many(
         "account.move",
-        compute="_compute_rdd_payment_tracking",
+        compute="_compute_rdd_all_invoice_ids",
         string="Facturas relacionadas (total)",
     )
     rdd_invoice_count = fields.Integer(
@@ -82,6 +82,20 @@ class SaleOrder(models.Model):
     )
 
     @api.depends(
+        "invoice_ids",
+        "invoice_ids.state",
+        "invoice_ids.move_type",
+        "rdd_manual_invoice_ids",
+        "rdd_manual_invoice_ids.state",
+        "rdd_manual_invoice_ids.move_type",
+    )
+    def _compute_rdd_all_invoice_ids(self):
+        for order in self:
+            order.rdd_all_invoice_ids = (order.invoice_ids | order.rdd_manual_invoice_ids).filtered(
+                lambda inv: inv.move_type == "out_invoice" and inv.state == "posted"
+            )
+
+    @api.depends(
         "state",
         "amount_total",
         "currency_id",
@@ -103,7 +117,6 @@ class SaleOrder(models.Model):
             all_invoices = (order.invoice_ids | order.rdd_manual_invoice_ids).filtered(
                 lambda inv: inv.move_type == "out_invoice" and inv.state == "posted"
             )
-            order.rdd_all_invoice_ids = all_invoices
             order.rdd_invoice_count = len(all_invoices)
             currency = order.currency_id or order.company_id.currency_id
             invoiced = 0.0
