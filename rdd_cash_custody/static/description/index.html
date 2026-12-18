@@ -11,6 +11,7 @@
     .cash-guide li { margin-bottom: 8px; }
     .cash-guide nav a { display: inline-block; margin: 4px; padding: 7px 12px; border: 1px solid #b9ccdf; border-radius: 8px; color: #173b64; background: white; text-decoration: none; }
     .cash-guide figure { width: 100%; max-width: 360px; margin: 0; }
+    .cash-guide figure.wide { max-width: 100%; }
     .cash-guide figure img { display: block; width: 100%; height: auto; border: 1px solid #dce4ef; border-radius: 10px; box-sizing: border-box; }
     .cash-guide figcaption { margin: 9px 0 0; color: #4b5f77; font-size: 14px; }
     .cash-guide .screens { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 16px; }
@@ -31,7 +32,7 @@
     <p style="margin:0 0 8px;font-size:14px;">Sayrax · Odoo 20 · Guía de configuración y uso</p>
     <h1 style="margin:0 0 12px;font-size:30px;line-height:1.2;color:#fff;">Control de efectivo RDD</h1>
     <p style="margin:0 0 12px;">Sigue el efectivo desde el cierre del PDV hasta el banco. Cada sobre conserva su firma, su conteo, sus depósitos y las diferencias pendientes de aclarar.</p>
-    <p style="margin:0;font-size:14px;">Versión 20.0.1.4.0 · Capturas de Odoo en el clon con datos ficticios</p>
+    <p style="margin:0;font-size:14px;">Versión 20.0.1.6.0 · Capturas reales en rddv20v1 con datos de ejemplo</p>
   </header>
 
   <nav aria-label="Contenido de la guía" style="margin:0 0 16px;">
@@ -68,9 +69,20 @@
       <li><strong>Habilita las empresas y sucursales.</strong> Para preparar sobres, activa la sucursal de la caja. Para reportar y conciliar un depósito con varios sobres, activa también la empresa propietaria del diario bancario y las sucursales que participan.</li>
       <li><strong>Asigna los permisos.</strong> En <strong>Ajustes → Usuarios y compañías → Usuarios</strong>, asigna <strong>Control de efectivo / Operación</strong> a los cajeros o encargados y al mensajero. Asigna <strong>Tesorería</strong> a quien autoriza diferencias de arqueo y revisa comprobantes. Quien aplica abonos o registra reposiciones bancarias necesita también acceso completo de <strong>Contabilidad</strong>.</li>
       <li><strong>Configura la cuenta de tránsito.</strong> En el plan contable de la empresa, selecciona una cuenta activa de <strong>activo corriente</strong> con <strong>Permitir conciliación</strong>. Ejemplo de RDD: <strong>RDD700 · Efectivo en tránsito RDD</strong>. Usa una cuenta distinta de las cuentas de liquidez y suspenso del diario de caja.</li>
-      <li><strong>Configura cada caja.</strong> Abre su ficha en <strong>Punto de venta → Configuración → Puntos de venta</strong>. En <strong>Control de efectivo RDD</strong>, elige <strong>Cuenta de efectivo en tránsito</strong>. Comprueba que el método de efectivo utiliza un diario exclusivo de esa caja, de la misma sucursal y en la moneda de la empresa.</li>
+      <li><strong>Configura cada caja.</strong> Abre su ficha en <strong>Punto de venta → Configuración → Puntos de venta</strong>. En <strong>Control de efectivo RDD</strong>, elige <strong>Cuenta de efectivo en tránsito</strong>, asigna <strong>Mensajero predeterminado</strong> (ej. Rodrigo), <strong>Responsable de sucursal</strong> y <strong>Notificar incidencias a</strong> (RH/Tesorería). Activa <strong>Arqueo de cierre con autorización</strong> para exigir desglose y aprobación de diferencias.</li>
+      <li><strong>Activa el candado de autorización en tarjetas.</strong> En <strong>Punto de venta → Configuración → Métodos de pago</strong>, abre cada método de tarjeta/TPV y activa <strong>Exigir número de autorización</strong>. Al cobrar con tarjeta en el PDV, Odoo pedirá obligatoriamente el folio del voucher antes de validar la venta.</li>
       <li><strong>Prepara el banco.</strong> Selecciona el diario bancario de la empresa fiscal en moneda local. Contabilidad registra o importa los abonos del extracto para poder seleccionarlos cuando revise los depósitos y las reposiciones.</li>
     </ol>
+    <div class="screens" style="display:flex;flex-wrap:wrap;gap:22px;">
+      <figure class="wide">
+        <a href="/rdd_cash_custody/static/description/captures/config-caja-rdd.png"><img src="captures/config-caja-rdd.png" alt="Configuración de Control de efectivo RDD en la ficha de PDV SanJuan Caja 1"></a>
+        <figcaption>Configuración de caja: cuenta de tránsito, mensajero predeterminado (Rodrigo), responsable de sucursal y usuarios a notificar.</figcaption>
+      </figure>
+      <figure class="wide">
+        <a href="/rdd_cash_custody/static/description/captures/config-tarjeta-auth.png"><img src="captures/config-tarjeta-auth.png" alt="Método de pago Tarjeta de Crédito con Exigir número de autorización activado"></a>
+        <figcaption>Método de pago bancario con el candado <strong>Exigir número de autorización</strong> habilitado para evitar errores entre efectivo y tarjeta.</figcaption>
+      </figure>
+    </div>
     <div style="background:#edf5ff;border-left:4px solid #3478bc;padding:12px 16px;margin-top:16px;">
       <strong>Antes del primer turno</strong>
       <p style="margin:6px 0 0;">Acuerda el fondo de cada caja, quién autoriza el arqueo y quién abre los sobres. Si la caja ya tiene una entrega preparada, Odoo espera la firma de recepción para abrir el siguiente turno.</p>
@@ -87,6 +99,10 @@
     </ol>
     <p style="background:#edf5ff;border-left:4px solid #3478bc;padding:12px 16px;">Al firmar, Odoo publica un cargo a <strong>Efectivo en tránsito</strong> y un abono a <strong>Caja</strong> por el declarado. La salida queda vinculada al sobre. El arqueo conserva su saldo original y el diario de efectivo queda con el fondo para la siguiente apertura.</p>
     <div class="screens" style="display:flex;flex-wrap:wrap;gap:22px;">
+      <figure class="wide">
+        <a href="/rdd_cash_custody/static/description/captures/sobre-desglose.png"><img src="captures/sobre-desglose.png" alt="Sobre de efectivo con pestaña Desglose de billetes y retiros y botón Imprimir desglose (2 copias)"></a>
+        <figcaption>El sobre hereda el desglose de billetes, retiros y autorización desde el cierre del PDV, con impresión en 2 copias.</figcaption>
+      </figure>
       <figure>
         <a href="/rdd_cash_custody/static/description/captures/san-juan-firma.png"><img style="display:block;width:100%;height:auto;max-width:360px;border-radius:10px;" src="captures/san-juan-firma.png" alt="Recepción sellada de San Juan con importe declarado de $9,470 y trazo de firma de prueba" width="780" height="1688"></a>
         <figcaption>San Juan. La firma acredita la recepción sellada de $9,470 declarados.</figcaption>
@@ -123,15 +139,24 @@
     <h2>3. Aclarar diferencias y aplicar reposiciones</h2>
     <p>En <strong>Control de efectivo → Faltantes por aclarar</strong> puedes filtrar por sucursal, encargado y estado. El arqueo y el contenido del sobre tienen incidencias independientes. La primera compara esperado con contado en caja. La segunda compara declarado con verificado.</p>
     <ol>
-      <li><strong>Tesorería.</strong> Abre la incidencia y pulsa <strong>Iniciar revisión</strong>. Consulta el sobre de origen y documenta la decisión. Para una aclaración manual, usa <strong>Resolver con evidencia</strong> y vincula la póliza publicada cuando corresponda.</li>
+      <li><strong>Recepción directa de dinero (faltantes de arqueo).</strong> Cuando el cajero, encargada o RH entrega físicamente el efectivo del faltante, el mensajero o Tesorería captura <strong>Importe recibido</strong>, <strong>Fecha de recepción</strong> y <strong>Entregado por</strong> y pulsa <strong>Registrar dinero recibido</strong>. Al cubrir el saldo pendiente, la incidencia se marca automáticamente como <strong>Resuelta</strong>.</li>
+      <li><strong>Tesorería (revisión manual).</strong> Abre la incidencia y pulsa <strong>Iniciar revisión</strong>. Consulta el sobre de origen y documenta la decisión. Para una aclaración manual, usa <strong>Resolver con evidencia</strong> y vincula la póliza publicada cuando corresponda.</li>
       <li><strong>Contabilidad.</strong> Para un faltante de sobre que se recupera mediante abono bancario, usa <strong>Registrar reposición bancaria</strong>. En pantalla chica esta opción puede estar en el menú desplegable junto al botón principal.</li>
       <li>Selecciona el abono publicado de la misma entidad, captura el importe de esa reposición y adjunta el comprobante. Guarda el registro.</li>
       <li>Pulsa <strong>Aplicar y conciliar reposición</strong>. Odoo abona tránsito en la póliza bancaria y concilia ese importe contra la salida original del sobre. El saldo disminuye cuando queda conciliado y la incidencia se resuelve al cubrirlo por completo.</li>
     </ol>
     <div class="screens" style="display:flex;flex-wrap:wrap;gap:22px;">
+      <figure class="wide">
+        <a href="/rdd_cash_custody/static/description/captures/incidencia-dinero-recibido.png"><img src="captures/incidencia-dinero-recibido.png" alt="Incidencia de arqueo por $30 resuelta con recepción directa de dinero indicando fecha y quién entregó"></a>
+        <figcaption>Faltante de arqueo ($30) cerrado mediante <strong>Recepción directa de dinero</strong> (fecha, importe, entregado por y recibido por).</figcaption>
+      </figure>
+      <figure class="wide">
+        <a href="/rdd_cash_custody/static/description/captures/incidencias-reporte.png"><img src="captures/incidencias-reporte.png" alt="Listado y reporte de faltantes por aclarar con cajero, fecha de cierre, dinero recibido y saldo"></a>
+        <figcaption>Bandeja y reporte de <strong>Faltantes por aclarar</strong> con filtros, totales y vista Pivot por sucursal/cajero.</figcaption>
+      </figure>
       <figure>
         <a href="/rdd_cash_custody/static/description/captures/reposicion-20.png"><img style="display:block;width:100%;height:auto;max-width:360px;border-radius:10px;" src="captures/reposicion-20.png" alt="Reposición bancaria parcial de $20 vinculada a una incidencia de San Juan" width="780" height="1688"></a>
-        <figcaption>Primera reposición de $20. Una vez conciliada, quedan $30 por aclarar.</figcaption>
+        <figcaption>Primera reposición bancaria de $20. Una vez conciliada, quedan $30 por aclarar.</figcaption>
       </figure>
       <figure>
         <a href="/rdd_cash_custody/static/description/captures/incidencia-resuelta.png"><img style="display:block;width:100%;height:auto;max-width:360px;border-radius:10px;" src="captures/incidencia-resuelta.png" alt="Incidencia del sobre de San Juan resuelta con saldo por aclarar igual a cero" width="780" height="1688"></a>

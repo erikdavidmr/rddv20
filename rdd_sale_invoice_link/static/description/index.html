@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enlace Factura-Venta y Corte CxC RDD · Sayrax</title>
+  <style>
+    body { margin: 0; background: #f3f6fb; }
+    .sale-guide h2 { color: #173b64; margin: 0 0 12px; }
+    .sale-guide h3 { color: #244861; margin: 20px 0 8px; }
+    .sale-guide li { margin-bottom: 8px; }
+    .sale-guide nav a { display: inline-block; margin: 4px; padding: 7px 12px; border: 1px solid #b9ccdf; border-radius: 8px; color: #173b64; background: white; text-decoration: none; }
+    .sale-guide figure { width: 100%; margin: 16px 0 0; }
+    .sale-guide figure img { display: block; width: 100%; height: auto; border: 1px solid #dce4ef; border-radius: 10px; box-sizing: border-box; }
+    .sale-guide figcaption { margin: 9px 0 0; color: #4b5f77; font-size: 14px; }
+    .sale-guide .table-scroll { overflow-x: auto; }
+    .sale-guide table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    .sale-guide th, .sale-guide td { border-bottom: 1px solid #dce4ef; padding: 10px; text-align: left; vertical-align: top; }
+    .sale-guide th { background: #edf2f8; }
+    .sale-guide td.amount, .sale-guide th.amount { text-align: right; white-space: nowrap; }
+  </style>
+</head>
+<body>
+<main class="sale-guide" style="max-width:1080px;margin:0 auto;padding:16px;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:#243449;font-size:16px;line-height:1.6;">
+  <header style="background:#173b64;color:#fff;border-radius:16px;padding:24px;margin-bottom:16px;">
+    <p style="margin:0 0 8px;font-size:14px;">Sayrax · Odoo 20 · Guía de configuración y uso</p>
+    <h1 style="margin:0 0 12px;font-size:30px;line-height:1.2;color:#fff;">Enlace Factura-Venta y Corte de Ventas / CxC RDD</h1>
+    <p style="margin:0 0 12px;">Vincula facturas creadas manualmente en Contabilidad con sus órdenes de venta, bloquea facturas sin pedido en diarios de Ventas y centraliza el seguimiento de cobros y Cuentas por Cobrar.</p>
+    <p style="margin:0;font-size:14px;">Versión 20.0.1.0.0 · Capturas reales en rddv20v1 con datos de ejemplo</p>
+  </header>
+
+  <nav aria-label="Contenido de la guía" style="margin:0 0 16px;">
+    <a href="#configuracion">1. Configurar diario VW</a>
+    <a href="#enlace">2. Vincular factura manual</a>
+    <a href="#pedido">3. Cobro y CxC en pedido</a>
+    <a href="#tablero">4. Tablero Corte de Ventas y CxC</a>
+    <a href="#ejemplo">Ejemplo de prueba</a>
+  </nav>
+
+  <section id="configuracion" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>1. Configurar el diario de Ventas con candado (VW)</h2>
+    <ol>
+      <li>En <strong>Contabilidad → Configuración → Diarios</strong>, crea un diario tipo <strong>Ventas</strong> por empresa fiscal con código <strong>VW</strong> (por ejemplo <em>Ventas Mayoreo / Pedidos</em>) usando la misma cuenta de ingresos que <em>Sales (INV)</em>.</li>
+      <li>Activa la casilla <strong>Exigir orden de venta en facturas</strong>. Así Odoo impedirá publicar facturas de cliente en <strong>VW</strong> si no tienen vinculada al menos una orden de venta.</li>
+      <li>Deja sin candado los diarios <em>Sales (INV)</em> y <em>Punto de venta (POSS)</em> para no afectar facturas globales de PDV ni pólizas directas de contabilidad.</li>
+    </ol>
+    <figure>
+      <a href="/rdd_sale_invoice_link/static/description/captures/diario-vw-candado.png"><img src="captures/diario-vw-candado.png" alt="Configuración del diario VW con el candado Exigir orden de venta en facturas activado"></a>
+      <figcaption>Diario Ventas Mayoreo / Pedidos (VW) configurado con el candado obligatorio de orden de venta.</figcaption>
+    </figure>
+  </section>
+
+  <section id="enlace" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>2. Vincular una factura manual a su Orden de Venta</h2>
+    <ol>
+      <li>Cuando Ventas o Contabilidad crea una factura directamente en el diario <strong>VW</strong> (PUE o PPD), captura el pedido correspondiente en el campo <strong>Órdenes de venta relacionadas</strong> en la cabecera de la factura.</li>
+      <li>Al publicar, el sistema valida la relación y actualiza automáticamente los totales facturados, cobrados y el saldo pendiente en la orden de venta.</li>
+    </ol>
+    <figure>
+      <a href="/rdd_sale_invoice_link/static/description/captures/factura-manual-enlace.png"><img src="captures/factura-manual-enlace.png" alt="Factura VW/2026/00001 creada manualmente y vinculada a la orden S00005"></a>
+      <figcaption>Factura VW/2026/00001 por $10,000 vinculada manualmente al pedido S00005 (DEMO-CXC-PARCIAL).</figcaption>
+    </figure>
+  </section>
+
+  <section id="pedido" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>3. Ver detalle de cobros y CxC en la Orden de Venta</h2>
+    <p>Cada pedido confirmado incluye el botón inteligente <strong>Facturas RDD</strong> y la pestaña <strong>Cobro y CxC</strong> con el desglose de cobros en efectivo, banco/transferencia, porcentaje cobrado, fechas de pago y pagos del cliente aún sin aplicar.</p>
+    <figure>
+      <a href="/rdd_sale_invoice_link/static/description/captures/pedido-cobro-cxc.png"><img src="captures/pedido-cobro-cxc.png" alt="Pestaña Cobro y CxC en el pedido S00005 mostrando cobro parcial de $5,000 y CxC de $5,000"></a>
+      <figcaption>Pedido S00005: $2,000 cobrados en efectivo, $3,000 en banco, 50% cobrado y $5,000 pendientes en CxC.</figcaption>
+    </figure>
+  </section>
+
+  <section id="tablero" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>4. Tablero Corte de Ventas y CxC para Caja General</h2>
+    <p>En <strong>Ventas → Reportes → Corte de Ventas y CxC</strong>, Caja General visualiza todos los pedidos confirmados con filtros rápidos (<em>Con saldo CxC</em>, <em>Sin factura</em>, <em>Pago parcial</em>, <em>Pagados</em>), vistas <strong>Lista</strong>, <strong>Kanban móvil</strong> y <strong>Pivot</strong>, además de totales automáticos por columna.</p>
+    <figure>
+      <a href="/rdd_sale_invoice_link/static/description/captures/tablero-corte-ventas-cxc.png"><img src="captures/tablero-corte-ventas-cxc.png" alt="Tablero Corte de Ventas y CxC mostrando pedidos pagados, parciales, por cobrar y sin factura"></a>
+      <figcaption>Tablero consolidado mostrando los 4 estados de cobro y totales por forma de pago y CxC.</figcaption>
+    </figure>
+  </section>
+
+  <section id="ejemplo" style="background:white;border:1px solid #dce4ef;border-radius:12px;padding:20px;margin:16px 0;">
+    <h2>Ejemplo de prueba en rddv20v1</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Pedido</th><th>Factura VW</th><th class="amount">Facturado</th><th class="amount">Efectivo</th><th class="amount">Banco</th><th class="amount">Saldo CxC</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>S00006</td><td>VW/2026/00002</td><td class="amount">$6,000.00</td><td class="amount">$0.00</td><td class="amount">$6,000.00</td><td class="amount">$0.00</td><td>Pagado (100%)</td></tr>
+          <tr><td>S00005</td><td>VW/2026/00001</td><td class="amount">$10,000.00</td><td class="amount">$2,000.00</td><td class="amount">$3,000.00</td><td class="amount">$5,000.00</td><td>Pago parcial (50%)</td></tr>
+          <tr><td>S00001</td><td>Factura nativa</td><td class="amount">$900.00</td><td class="amount">$0.00</td><td class="amount">$0.00</td><td class="amount">$900.00</td><td>Por cobrar (CxC)</td></tr>
+          <tr><td>S00002</td><td>—</td><td class="amount">$0.00</td><td class="amount">$0.00</td><td class="amount">$0.00</td><td class="amount">$0.00</td><td>Sin factura</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer style="padding:16px 0;color:#4b5f77;font-size:14px;">Erik DMR · <a href="https://sayrax.com" style="color:#173b64;">sayrax.com</a></footer>
+</main>
+</body>
+</html>
