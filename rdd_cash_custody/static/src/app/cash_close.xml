@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="rdd_cash_custody.ClosePosPopup" t-inherit="point_of_sale.ClosePosPopup" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('notes-container')]" position="after">
+            <div t-if="this.pos.config.rdd_cash_close_control" class="w-100 pt-3">
+                <label class="form-label" for="rddCloseReason">Motivo de la diferencia</label>
+                <textarea id="rddCloseReason" class="form-control" rows="2" maxlength="2000"
+                          t-model.proxy="this.state.rddCloseReason"/>
+                <button class="btn btn-secondary mt-2" t-on-click="() => this.registerRddCashClose(true)"
+                        t-att-disabled="!this.canConfirm()">
+                    Registrar arqueo
+                </button>
+            </div>
+        </xpath>
+    </t>
+</templates>

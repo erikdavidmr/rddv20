@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="rdd_cash_custody.PaymentScreenPaymentLines" t-inherit="point_of_sale.PaymentScreenPaymentLines" t-inherit-mode="extension">
+        <xpath expr="//span[hasclass('payment-name')]" position="inside">
+            <span t-if="line.transaction_id" class="badge text-bg-info ms-2 fs-6 align-middle">
+                Aut: <t t-out="line.transaction_id"/>
+            </span>
+        </xpath>
+    </t>
+</templates>

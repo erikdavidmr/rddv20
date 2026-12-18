@@ -261,6 +261,41 @@ class TestCashCustody(TransactionCase):
         # closures and keeps cash pending separate from shortage cases.
         self._assert_consolidated_report(env, accountant, courier, root, san_juan, islas, sj, isl)
 
+        # Direct cash receipt closes a closing shortage without payroll integration.
+        closing_shortage = sj.incident_ids.filtered(lambda case: case.kind == "closing").with_user(courier)
+        self.assertEqual(closing_shortage.state, "reported")
+        self.assertEqual(closing_shortage.balance, 30)
+        closing_shortage.write({
+            "cash_received_amount": 30,
+            "cash_received_date": fields.Date.context_today(closing_shortage),
+            "cash_received_from": "Cajera QA",
+            "cash_received_note": "Entrega directa en efectivo",
+        })
+        closing_shortage.action_register_cash_received()
+        self.assertTrue(closing_shortage.cash_received)
+        self.assertEqual(closing_shortage.cash_received_by_id, courier)
+        self.assertEqual(closing_shortage.state, "resolved")
+        self.assertEqual(closing_shortage.balance, 0)
+
+        # Payment method auth-code lock rejects positive card payments without transaction_id.
+        card_method = env["pos.payment.method"].with_company(san_juan).create({
+            "name": "QA Tarjeta", "type": "bank", "journal_id": bank.id, "rdd_require_auth_code": True,
+        })
+        self.assertIn("rdd_require_auth_code", card_method._load_pos_data_fields(sj.session_id.config_id))
+        order = env["pos.order"].with_company(san_juan).create({
+            "session_id": sj.session_id.id, "amount_tax": 0, "amount_total": 100,
+            "amount_paid": 100, "amount_return": 0,
+        })
+        with self.assertRaises(UserError), env.cr.savepoint():
+            env["pos.payment"].with_company(san_juan).create({
+                "pos_order_id": order.id, "payment_method_id": card_method.id, "amount": 100,
+            })
+        payment = env["pos.payment"].with_company(san_juan).create({
+            "pos_order_id": order.id, "payment_method_id": card_method.id, "amount": 100,
+            "transaction_id": "AUT-998877",
+        })
+        self.assertEqual(payment.transaction_id, "AUT-998877")
+
     def _assert_consolidated_report(self, env, accountant, courier, root, san_juan, islas, sj, isl):
         from io import BytesIO
         from zipfile import ZipFile

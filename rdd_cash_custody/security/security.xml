@@ -39,7 +39,7 @@
         <field name="name">Incidencias propias o asignadas</field><field name="model_id" ref="model_rdd_cash_incident"/>
         <field name="group_id" ref="group_cash_operator"/>
         <field name="domain">['|', ('envelope_id.create_uid', '=', user.id), ('envelope_id.courier_id', '=', user.id)]</field>
-    <field name="operation">r</field></record>
+    <field name="operation">ru</field></record>
     <record id="incident_reviewer" model="ir.access">
         <field name="name">Tesorería revisa incidencias de sus sucursales</field><field name="model_id" ref="model_rdd_cash_incident"/>
         <field name="group_id" ref="group_cash_reviewer"/><field name="domain">[(1, '=', 1)]</field>

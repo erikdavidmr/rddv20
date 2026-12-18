@@ -21,6 +21,9 @@ class CashEnvelope(models.Model):
     declared = fields.Monetary(compute="_compute_declared", store=True)
     closing_note = fields.Text()
     closing_evidence = fields.Binary(attachment=False)
+    close_summary = fields.Text(related="session_id.rdd_close_summary", string="Desglose del arqueo")
+    close_approved_by_id = fields.Many2one(related="session_id.rdd_close_approved_by_id", string="Arqueo autorizado por")
+    close_approved_at = fields.Datetime(related="session_id.rdd_close_approved_at", string="Fecha autorización arqueo")
     approved_by_id = fields.Many2one("res.users", readonly=True)
     approved_at = fields.Datetime(readonly=True)
     seal_intact = fields.Boolean(string="Confirmo sobre y sello íntegros")
@@ -115,6 +118,19 @@ class CashEnvelope(models.Model):
                 raise UserError(_("Estos datos están bloqueados en la etapa actual."))
         return super().write(vals)
 
+    def _rdd_approved_close_snapshot(self):
+        self.ensure_one()
+        session = self.session_id.sudo()
+        snapshot = session.rdd_close_snapshot or {}
+        payments = snapshot.get("payments") or []
+        if not payments or not session.rdd_close_approved_by_id:
+            return None
+        cash = payments[0]
+        if (self.currency_id.compare_amounts(cash.get("expected", 0), self.expected) == 0
+                and self.currency_id.compare_amounts(cash.get("counted", 0), self.counted) == 0):
+            return snapshot
+        return None
+
     def action_prepare(self):
         self.ensure_one()
         self.check_access("write")
@@ -125,15 +141,29 @@ class CashEnvelope(models.Model):
             raise ValidationError(_("Comprueba los importes y captura el sello."))
         if self.company_id not in self.courier_id.company_ids:
             raise ValidationError(_("El mensajero debe tener acceso a la sucursal."))
+        approved_snapshot = self._rdd_approved_close_snapshot()
         difference = self.currency_id.round(self.expected - self.counted)
+        approve_vals = {"state": "prepared", "approved_by_id": self.env.uid, "approved_at": fields.Datetime.now()}
         if difference:
-            if not self.env.user.has_group("rdd_cash_custody.group_cash_reviewer"):
-                raise AccessError(_("Un responsable debe autorizar la diferencia."))
-            if not self.closing_note or not self.closing_evidence:
-                raise UserError(_("Adjunta el acta y explica la diferencia del arqueo."))
+            if approved_snapshot:
+                session = self.session_id.sudo()
+                approve_vals["approved_by_id"] = session.rdd_close_approved_by_id.id
+                approve_vals["approved_at"] = session.rdd_close_approved_at or fields.Datetime.now()
+                if not self.closing_note and approved_snapshot.get("reason"):
+                    approve_vals["closing_note"] = approved_snapshot["reason"]
+            else:
+                if not self.env.user.has_group("rdd_cash_custody.group_cash_reviewer"):
+                    raise AccessError(_("Un responsable debe autorizar la diferencia."))
+                if not self.closing_note or not self.closing_evidence:
+                    raise UserError(_("Adjunta el acta y explica la diferencia del arqueo."))
             self._create_incident("closing", difference)
-        super().write({"state": "prepared", "approved_by_id": self.env.uid,
-                       "approved_at": fields.Datetime.now()})
+        snapshot = self.session_id.sudo().rdd_close_snapshot or {}
+        for row in (snapshot.get("payments") or [])[1:]:
+            if row.get("controlled"):
+                pm_diff = self.currency_id.round(row.get("expected", 0) - row.get("counted", 0))
+                if pm_diff:
+                    self._create_incident("payment_method", pm_diff, payment_method_name=row.get("name") or "")
+        super().write(approve_vals)
 
     def action_receive(self):
         self.ensure_one()
@@ -211,13 +241,19 @@ class CashEnvelope(models.Model):
         self._lock()
         if self.state != "received" or self.courier_id != self.env.user:
             raise UserError(_("El mensajero asignado debe registrar el conteo después de recibir el sobre."))
-        if self.verified < 0 or not self.verification_note or not self.verification_evidence:
-            raise UserError(_("Captura el conteo, su descripción y la evidencia."))
+        if self.verified < 0:
+            raise UserError(_("El efectivo verificado no puede ser negativo."))
         difference = self.currency_id.round(self.declared - self.verified)
         if difference:
+            if not self.verification_note or not self.verification_evidence:
+                raise UserError(_("Captura el motivo y la evidencia de la diferencia en el conteo."))
             self._create_incident("envelope", difference)
         super().write({"state": "verified", "verified_by_id": self.env.uid,
                        "verified_at": fields.Datetime.now()})
+
+    def action_print_cash_close(self):
+        self.ensure_one()
+        return self.session_id.action_rdd_print_cash_close()
 
     def _cash_transit_item(self):
         self.ensure_one()
@@ -225,11 +261,16 @@ class CashEnvelope(models.Model):
             lambda item: item.debit > 0 and item.company_id == self.company_id
         )
 
-    def _create_incident(self, kind, difference):
-        self.env["rdd.cash.incident"].sudo().create({
-            "envelope_id": self.id, "kind": kind, "difference": difference,
+    def _create_incident(self, kind, difference, payment_method_name=""):
+        incident = self.env["rdd.cash.incident"].sudo().create({
+            "envelope_id": self.id,
+            "kind": kind,
+            "payment_method_name": payment_method_name or "",
+            "difference": difference,
             "reported_by_id": self.env.uid,
         })
+        incident._notify_created()
+        return incident
 
 
 class PosSession(models.Model):
@@ -241,6 +282,19 @@ class PosSession(models.Model):
         if self.state != "closed":
             raise UserError(_("Primero cierra la sesión."))
         envelope = self.env["rdd.cash.envelope"].search([("session_id", "=", self.id)], limit=1)
+        context = {"default_session_id": self.id, "default_counted": self.closing_balance}
+        snapshot = self.rdd_close_snapshot or {}
+        payments = snapshot.get("payments") or []
+        if payments:
+            cash = payments[0]
+            context["default_expected"] = cash.get("expected", self.closing_balance)
+            context["default_counted"] = cash.get("counted", self.closing_balance)
+            if snapshot.get("reason"):
+                context["default_closing_note"] = snapshot["reason"]
+        else:
+            context["default_expected"] = self.cash_register_balance_end or self.closing_balance
+        if self.config_id.rdd_default_courier_id:
+            context["default_courier_id"] = self.config_id.rdd_default_courier_id.id
         return {"type": "ir.actions.act_window", "name": _("Entrega de efectivo"),
                 "res_model": "rdd.cash.envelope", "view_mode": "form", "res_id": envelope.id,
-                "context": {"default_session_id": self.id, "default_counted": self.closing_balance}}
+                "context": context}

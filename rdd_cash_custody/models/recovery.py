@@ -45,7 +45,9 @@ class CashRecovery(models.Model):
                     raise UserError(_("La reposición corresponde a un faltante de sobre en revisión."))
                 currency = incident.currency_id
                 amount = currency.round(vals.get("amount") or 0)
-                registered = sum(incident.sudo().recovery_ids.mapped("amount"))
+                registered = sum(incident.sudo().recovery_ids.mapped("amount")) + (
+                    incident.cash_received_amount if incident.cash_received else 0.0
+                )
                 if amount <= 0 or currency.compare_amounts(amount + registered, incident.difference) > 0:
                     raise UserError(_("La reposición excede el saldo disponible del faltante."))
                 if (statement.journal_id.type != "bank" or statement.company_id.root_id != incident.company_id.root_id

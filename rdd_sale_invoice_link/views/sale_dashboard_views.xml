@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_order_form_rdd_payment_tracking" model="ir.ui.view">
+        <field name="name">sale.order.form.rdd.payment.tracking</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_rdd_invoices" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                        invisible="rdd_invoice_count == 0">
+                    <field name="rdd_invoice_count" widget="statinfo" string="Facturas RDD"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Cobro y CxC" name="rdd_payment_tracking">
+                    <group>
+                        <group string="Resumen de cobro">
+                            <field name="rdd_payment_status" widget="badge"
+                                   decoration-success="rdd_payment_status == 'paid'"
+                                   decoration-warning="rdd_payment_status == 'partial'"
+                                   decoration-danger="rdd_payment_status in ('unpaid', 'not_invoiced')"/>
+                            <field name="rdd_invoiced_amount"/>
+                            <field name="rdd_paid_cash"/>
+                            <field name="rdd_paid_bank"/>
+                            <field name="rdd_paid_amount"/>
+                            <field name="rdd_residual_amount"/>
+                            <field name="rdd_payment_percent" widget="progressbar"/>
+                        </group>
+                        <group string="Seguimiento y pagos por aplicar">
+                            <field name="rdd_payment_dates"/>
+                            <field name="rdd_unapplied_partner_credit"/>
+                        </group>
+                    </group>
+                    <field name="rdd_all_invoice_ids" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="journal_id"/>
+                            <field name="invoice_date"/>
+                            <field name="amount_total" sum="Total facturado"/>
+                            <field name="amount_residual" sum="Saldo pendiente"/>
+                            <field name="payment_state" widget="badge"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sale_cxc_dashboard_list" model="ir.ui.view">
+        <field name="name">sale.order.rdd.cxc.dashboard.list</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Corte de Ventas y CxC" create="0" delete="0">
+                <field name="name" string="Pedido"/>
+                <field name="date_order" string="Fecha"/>
+                <field name="company_id" string="Sucursal" optional="show"/>
+                <field name="partner_id" string="Cliente"/>
+                <field name="user_id" string="Vendedor" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="amount_total" string="Total venta" sum="Total ventas"/>
+                <field name="rdd_invoice_count" string="Facturas" optional="hide"/>
+                <field name="rdd_invoiced_amount" sum="Total facturado"/>
+                <field name="rdd_paid_cash" sum="Cobrado efectivo"/>
+                <field name="rdd_paid_bank" sum="Cobrado banco"/>
+                <field name="rdd_paid_amount" sum="Total cobrado"/>
+                <field name="rdd_residual_amount" sum="Total CxC"/>
+                <field name="rdd_payment_percent" widget="progressbar" optional="show"/>
+                <field name="rdd_payment_dates" optional="show"/>
+                <field name="rdd_payment_status" widget="badge"
+                       decoration-success="rdd_payment_status == 'paid'"
+                       decoration-warning="rdd_payment_status == 'partial'"
+                       decoration-danger="rdd_payment_status in ('unpaid', 'not_invoiced')"/>
+                <button name="action_view_rdd_invoices" type="object" string="Facturas" icon="fa-file-text-o"
+                        invisible="rdd_invoice_count == 0"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sale_cxc_dashboard_kanban" model="ir.ui.view">
+        <field name="name">sale.order.rdd.cxc.dashboard.kanban</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban create="0">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong><field name="name"/></strong>
+                            <field name="rdd_payment_status" widget="label_selection"
+                                   options="{'classes': {'paid': 'success', 'partial': 'warning', 'unpaid': 'danger', 'not_invoiced': 'secondary'}}"/>
+                        </div>
+                        <div class="text-muted"><field name="partner_id"/> · <field name="company_id"/></div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <span>Cobrado: <field name="rdd_paid_amount" widget="monetary"/></span>
+                            <strong>CxC: <field name="rdd_residual_amount" widget="monetary"/></strong>
+                        </div>
+                        <div t-if="record.rdd_payment_dates.raw_value" class="small text-muted mt-1">
+                            Pagos: <field name="rdd_payment_dates"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_sale_cxc_dashboard_pivot" model="ir.ui.view">
+        <field name="name">sale.order.rdd.cxc.dashboard.pivot</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <pivot string="Resumen de Ventas y CxC">
+                <field name="company_id" type="row"/>
+                <field name="partner_id" type="row"/>
+                <field name="rdd_payment_status" type="col"/>
+                <field name="amount_total" type="measure"/>
+                <field name="rdd_invoiced_amount" type="measure"/>
+                <field name="rdd_paid_cash" type="measure"/>
+                <field name="rdd_paid_bank" type="measure"/>
+                <field name="rdd_paid_amount" type="measure"/>
+                <field name="rdd_residual_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sale_cxc_dashboard_search" model="ir.ui.view">
+        <field name="name">sale.order.rdd.cxc.dashboard.search</field>
+        <field name="model">sale.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Buscar en Corte de Ventas y CxC">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <field name="company_id"/>
+                <filter name="confirmed" string="Pedidos confirmados" domain="[('state', '=', 'sale')]"/>
+                <filter name="with_cxc" string="Con saldo CxC" domain="[('rdd_residual_amount', '&gt;', 0)]"/>
+                <filter name="not_invoiced" string="Sin factura" domain="[('rdd_payment_status', '=', 'not_invoiced')]"/>
+                <filter name="partial" string="Pago parcial" domain="[('rdd_payment_status', '=', 'partial')]"/>
+                <filter name="paid" string="Pagados" domain="[('rdd_payment_status', '=', 'paid')]"/>
+                <group>
+                    <filter name="group_company" string="Sucursal" context="{'group_by': 'company_id'}"/>
+                    <filter name="group_partner" string="Cliente" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_user" string="Vendedor" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_status" string="Estado de cobro" context="{'group_by': 'rdd_payment_status'}"/>
+                    <filter name="group_date" string="Fecha de pedido" context="{'group_by': 'date_order:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_sale_cxc_dashboard" model="ir.actions.act_window">
+        <field name="name">Corte de Ventas y CxC</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,pivot,form</field>
+        <field name="view_id" ref="view_sale_cxc_dashboard_list"/>
+        <field name="search_view_id" ref="view_sale_cxc_dashboard_search"/>
+        <field name="domain">[('state', '!=', 'cancel')]</field>
+        <field name="context">{'search_default_confirmed': 1}</field>
+    </record>
+
+    <record id="action_sale_cxc_dashboard_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_sale_cxc_dashboard_list"/>
+        <field name="act_window_id" ref="action_sale_cxc_dashboard"/>
+    </record>
+
+    <record id="action_sale_cxc_dashboard_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_sale_cxc_dashboard_kanban"/>
+        <field name="act_window_id" ref="action_sale_cxc_dashboard"/>
+    </record>
+
+    <record id="action_sale_cxc_dashboard_view_pivot" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_sale_cxc_dashboard_pivot"/>
+        <field name="act_window_id" ref="action_sale_cxc_dashboard"/>
+    </record>
+
+    <menuitem id="menu_sale_cxc_dashboard"
+              name="Corte de Ventas y CxC"
+              parent="sale.menu_sale_report"
+              action="action_sale_cxc_dashboard"
+              sequence="5"/>
+</odoo>

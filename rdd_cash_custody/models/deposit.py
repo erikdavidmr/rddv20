@@ -30,6 +30,11 @@ class CashDeposit(models.Model):
     _draft_fields = frozenset({"company_id", "journal_id", "amount", "deposit_date", "reference", "evidence", "line_ids"})
     _review_fields = frozenset({"statement_line_id"})
 
+    @api.onchange("line_ids")
+    def _onchange_line_ids(self):
+        if self.state == "draft" and self.line_ids:
+            self.amount = self.currency_id.round(sum(self.line_ids.mapped("amount")))
+
     def _lock(self):
         if self:
             self.env.cr.execute("SELECT id FROM rdd_cash_deposit WHERE id IN %s ORDER BY id FOR UPDATE",
@@ -166,10 +171,17 @@ class CashDepositLine(models.Model):
     deposit_id = fields.Many2one("rdd.cash.deposit", required=True, ondelete="cascade")
     company_id = fields.Many2one(related="deposit_id.company_id", store=True)
     envelope_id = fields.Many2one("rdd.cash.envelope", required=True, ondelete="restrict")
+    branch_id = fields.Many2one(related="envelope_id.company_id", string="Sucursal")
+    pending_deposit = fields.Monetary(related="envelope_id.pending_deposit", string="Disponible")
     currency_id = fields.Many2one(related="deposit_id.currency_id")
     amount = fields.Monetary(required=True)
     _positive = models.Constraint("check(amount > 0)", "La aplicación debe ser positiva.")
     _once = models.Constraint("unique(deposit_id, envelope_id)", "El sobre ya está aplicado a este depósito.")
+
+    @api.onchange("envelope_id")
+    def _onchange_envelope_id(self):
+        if self.envelope_id and not self.amount:
+            self.amount = self.envelope_id.pending_deposit
 
     def _guard(self, deposits):
         deposits.check_access("write")

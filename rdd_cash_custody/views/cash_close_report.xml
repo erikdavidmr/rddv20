@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="action_report_cash_close" model="ir.actions.report">
+        <field name="name">Desglose de ingresos · dos copias</field>
+        <field name="model">pos.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">rdd_cash_custody.report_cash_close</field>
+        <field name="report_file">rdd_cash_custody.report_cash_close</field>
+        <field name="print_report_name">'Desglose de ingresos - %s' % object.name</field>
+    </record>
+
+    <template id="report_cash_close">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-if="o.state == 'closed' and o.rdd_close_snapshot">
+                    <t t-set="snapshot" t-value="o.rdd_close_snapshot"/>
+                    <t t-set="currency" t-value="o.currency_id"/>
+                    <t t-set="copies">Sucursal|Caja General</t>
+                    <t t-foreach="copies.split('|')" t-as="copy">
+                        <t t-call="web.basic_layout">
+                            <div class="page">
+                                <h2>Desglose de ingresos</h2>
+                                <p><strong>Copia para </strong><span t-out="copy"/></p>
+                                <p>
+                                    <strong>Sucursal </strong><span t-field="o.company_id.name"/><br/>
+                                    <strong>Sesión </strong><span t-field="o.name"/><br/>
+                                    <strong>Fecha de cierre </strong><span t-field="o.stop_at"/><br/>
+                                    <strong>Arqueo registrado por </strong><span t-field="o.rdd_close_requested_by_id"/>
+                                </p>
+                                <h4>Billetes y monedas al cierre</h4>
+                                <table class="table table-sm">
+                                    <thead><tr><th>Denominación</th><th class="text-end">Cantidad</th><th class="text-end">Subtotal</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="snapshot['denominations']" t-as="row">
+                                            <td><span t-out="row['value']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                            <td class="text-end" t-out="row['quantity']"/>
+                                            <td class="text-end"><span t-out="row['subtotal']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                        </tr>
+                                        <tr><th colspan="2">Efectivo contado</th><th class="text-end">
+                                            <span t-out="snapshot['payments'][0]['counted']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                        </th></tr>
+                                    </tbody>
+                                </table>
+                                <h4>Retiros registrados durante el turno</h4>
+                                <table class="table table-sm">
+                                    <thead><tr><th>Referencia</th><th>Fecha</th><th>Usuario</th><th class="text-end">Importe</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="snapshot['withdrawals']" t-as="row">
+                                            <td t-out="row['name']"/>
+                                            <td><span t-out="row['date']" t-options="{'widget': 'datetime'}"/></td>
+                                            <td t-out="row['cashier']"/>
+                                            <td class="text-end"><span t-out="row['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                        </tr>
+                                        <tr><th colspan="3">Total retirado</th><th class="text-end">
+                                            <span t-out="sum(row['amount'] for row in snapshot['withdrawals'])"
+                                                  t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                        </th></tr>
+                                    </tbody>
+                                </table>
+                                <h4>Arqueo por forma de pago</h4>
+                                <table class="table table-sm">
+                                    <thead><tr><th>Método</th><th class="text-end">Teórico</th><th class="text-end">Contado</th><th class="text-end">Diferencia</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="snapshot['payments']" t-as="row">
+                                            <td t-out="row['name']"/>
+                                            <td class="text-end"><span t-out="row['expected']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                            <td class="text-end"><span t-if="row['controlled']" t-out="row['counted']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                            <td class="text-end"><span t-if="row['controlled']" t-out="row['counted'] - row['expected']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <t t-if="o.rdd_close_approved_by_id">
+                                    <p><strong>Diferencia autorizada por </strong><span t-field="o.rdd_close_approved_by_id"/>
+                                        <span t-field="o.rdd_close_approved_at"/></p>
+                                    <p><strong>Motivo </strong><span t-out="snapshot['reason']"/></p>
+                                </t>
+                                <div class="row mt-4">
+                                    <div class="col-6">Cajera o cajero ________________________</div>
+                                    <div class="col-6">Responsable de sucursal __________________</div>
+                                </div>
+                            </div>
+                        </t>
+                    </t>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
