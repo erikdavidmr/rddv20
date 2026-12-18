@@ -5,7 +5,6 @@
         <field name="model">pos.session</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">rdd_cash_custody.report_cash_close</field>
-        <field name="report_file">rdd_cash_custody.report_cash_close</field>
         <field name="print_report_name">'Desglose de ingresos - %s' % object.name</field>
     </record>
 
