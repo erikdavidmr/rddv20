@@ -105,12 +105,18 @@ class SaleOrder(models.Model):
         "invoice_ids.amount_total",
         "invoice_ids.amount_residual",
         "invoice_ids.payment_state",
+        "invoice_ids.matched_payment_ids",
+        "invoice_ids.matched_payment_ids.state",
+        "invoice_ids.matched_payment_ids.amount",
         "rdd_manual_invoice_ids",
         "rdd_manual_invoice_ids.state",
         "rdd_manual_invoice_ids.move_type",
         "rdd_manual_invoice_ids.amount_total",
         "rdd_manual_invoice_ids.amount_residual",
         "rdd_manual_invoice_ids.payment_state",
+        "rdd_manual_invoice_ids.matched_payment_ids",
+        "rdd_manual_invoice_ids.matched_payment_ids.state",
+        "rdd_manual_invoice_ids.matched_payment_ids.amount",
     )
     def _compute_rdd_payment_tracking(self):
         for order in self:
@@ -129,12 +135,14 @@ class SaleOrder(models.Model):
                 inv_curr = inv.currency_id or currency
                 inv_date = inv.invoice_date or fields.Date.context_today(order)
                 if inv_curr != currency:
-                    invoiced += inv_curr._convert(inv.amount_total, currency, order.company_id, inv_date)
-                    residual += inv_curr._convert(inv.amount_residual, currency, order.company_id, inv_date)
+                    inv_total = inv_curr._convert(inv.amount_total, currency, order.company_id, inv_date)
+                    inv_res = inv_curr._convert(inv.amount_residual, currency, order.company_id, inv_date)
                 else:
-                    invoiced += inv.amount_total
-                    residual += inv.amount_residual
+                    inv_total = inv.amount_total
+                    inv_res = inv.amount_residual
+                invoiced += inv_total
 
+                # 1. Reconciled accounting partials
                 for partial in inv._get_all_reconciled_invoice_partials():
                     if partial.get("is_exchange"):
                         continue
@@ -152,6 +160,24 @@ class SaleOrder(models.Model):
                         paid_bank += part_amount
                     if aml.date:
                         dates.add(fields.Date.to_string(aml.date))
+
+                # 2. Odoo 20 matched payments without journal entry (move_id=False)
+                unposted_paid = 0.0
+                for pay in inv.matched_payment_ids.filtered(lambda p: p.state in ("in_process", "paid") and not p.move_id):
+                    pay_amount = pay.amount or 0.0
+                    pay_curr = pay.currency_id or inv_curr
+                    if pay_curr != currency:
+                        pay_amount = pay_curr._convert(pay_amount, currency, order.company_id, pay.date or inv_date)
+                    unposted_paid += pay_amount
+                    jtype = pay.journal_id.type
+                    if jtype == "cash":
+                        paid_cash += pay_amount
+                    elif jtype == "bank":
+                        paid_bank += pay_amount
+                    if pay.date:
+                        dates.add(fields.Date.to_string(pay.date))
+
+                residual += max(0.0, inv_res - unposted_paid)
 
             invoiced = currency.round(invoiced)
             residual = currency.round(residual)
