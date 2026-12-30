@@ -8,6 +8,11 @@ from odoo.exceptions import AccessError
 class InheritPosConfig(models.Model):
     _inherit = 'pos.config'
 
+    def _employee_domain(self, user_id):
+        # Read role membership IDs without fetching the active flag of linked
+        # employees from other companies. The employee search still applies record rules.
+        return super(InheritPosConfig, self.with_context(active_test=False))._employee_domain(user_id)
+
     def write(self, vals):
         # No cashier may grant themselves a box, change price/security settings or the token.
         if not self.env.su and not (self.env.user.has_group('point_of_sale.group_pos_manager') or self.env.user.has_group('base.group_system')):
@@ -35,6 +40,16 @@ class PosPaymentMethod(models.Model):
                 )
                 self.invalidate_recordset(['outstanding_account_id'])
         return super()._create_bank_payment_line(session, amount, account, message, partner, foreign_currency, amount_currency)
+
+
+class HrEmployee(models.Model):
+    _inherit = 'hr.employee'
+
+    @api.model
+    def _load_pos_data_read(self, records, config):
+        # Role checks only need membership IDs. Keep the employee records in
+        # their original context so the POS still loads only visible employees.
+        return super()._load_pos_data_read(records, config.with_context(active_test=False))
 
 
 class PosSession(models.Model):
