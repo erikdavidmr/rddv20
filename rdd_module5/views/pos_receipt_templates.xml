@@ -39,5 +39,17 @@
                 </style>
             </xpath>
         </template>
+        <template id="pos_order_receipt_company_header" inherit_id="point_of_sale.pos_order_receipt_header">
+            <xpath expr="//div[@name='logo']" position="after">
+                <div class="mb-2" name="receipt_company_info">
+                    <div t-if="company.get('name') and company.get('name') != config.get('name')"
+                         class="text-center text-bold" t-out="company['name']"/>
+                    <t t-call="point_of_sale.company_info_receipt"/>
+                </div>
+            </xpath>
+        </template>
+        <template id="pos_order_receipt_company_footer" inherit_id="point_of_sale.pos_order_receipt_footer">
+            <xpath expr="//t[@t-call='point_of_sale.company_info_receipt']" position="replace"/>
+        </template>
     </data>
 </odoo>

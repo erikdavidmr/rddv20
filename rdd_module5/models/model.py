@@ -29,6 +29,7 @@ class PosConfig(models.Model):
             "module_pos_hr", "module_pos_discount", "tip_product_id",
             "iface_tipproduct", "preparation_printer_ids", "receipt_printer_ids",
             "use_order_printer", "basic_receipt", "receipt_header", "receipt_footer",
+            "logo", "receipt_address", "phone", "email", "website",
             "other_devices", "rounding_method", "cash_rounding", "only_round_cash_method",
             "auto_validate_electronic_payment", "set_maximum_difference",
             "amount_authorized_diff", "company_has_template", "current_user_id",

@@ -10,6 +10,7 @@ class TestReceiptContract(TransactionCase):
         fields = config_model._load_pos_data_fields(self.env["pos.config"])
         self.assertIn("not_print_qr_url", fields)
         self.assertIn("use_pricelist", fields)
+        self.assertTrue({"logo", "receipt_address", "phone", "email", "website"} <= set(fields))
         # pos_sale's frontend dereferences config.default_product_id.id when
         # rendering POS order lines, so this relation must be in the config
         # payload even though the field is contributed by another addon.
