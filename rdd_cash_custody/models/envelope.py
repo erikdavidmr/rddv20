@@ -292,7 +292,7 @@ class PosSession(models.Model):
             if snapshot.get("reason"):
                 context["default_closing_note"] = snapshot["reason"]
         else:
-            context["default_expected"] = self.cash_register_balance_end or self.closing_balance
+            context["default_expected"] = self.bank_statement_id.balance_end if self.bank_statement_id else self.closing_balance
         if self.config_id.rdd_default_courier_id:
             context["default_courier_id"] = self.config_id.rdd_default_courier_id.id
         return {"type": "ir.actions.act_window", "name": _("Entrega de efectivo"),
