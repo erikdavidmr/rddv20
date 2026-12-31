@@ -27,6 +27,7 @@ export class PriceCalculatorPopup extends Component {
             selectedProduct: null,
             inputMoney: "",
             inputQty: "",
+            weightUnit: "kg",
             calculatedMoney: 0,
             calculatedQty: 0,
             piecesFit: 0,
@@ -220,7 +221,13 @@ export class PriceCalculatorPopup extends Component {
             }
             this.state.calculatedQty = result.quantity;
             this.state.calculatedMoney = result.total_included;
-            this.state.inputQty = product.is_weight ? result.quantity.toFixed(3) : String(result.quantity);
+            if (mode !== "quantity") {
+                this.state.inputQty = product.is_weight
+                    ? (this.state.weightUnit === "g"
+                        ? String(Math.round(result.quantity * 1000))
+                        : result.quantity.toFixed(3))
+                    : String(result.quantity);
+            }
             if (mode === "quantity") {
                 this.state.inputMoney = result.total_included.toFixed(2);
             }
@@ -248,12 +255,38 @@ export class PriceCalculatorPopup extends Component {
     }
 
     onQtyInput(ev) {
-        this.state.inputQty = ev.target.value;
-        return this._calculate("quantity", Number(ev.target.value));
+        const valStr = ev.target.value;
+        this.state.inputQty = valStr;
+        const num = Number(valStr);
+        if (!valStr || isNaN(num) || num <= 0) {
+            this.quoteVersion++;
+            this.state.calculatedQty = 0;
+            this.state.calculatedMoney = 0;
+            this.state.inputMoney = "";
+            this.state.calculationError = "";
+            return;
+        }
+        const qtyKg =
+            this.state.selectedProduct?.is_weight && this.state.weightUnit === "g"
+                ? num / 1000
+                : num;
+        return this._calculate("quantity", qtyKg);
+    }
+
+    setWeightUnit(unit) {
+        if (this.state.weightUnit === unit) return;
+        this.state.weightUnit = unit;
+        if (this.state.calculatedQty > 0) {
+            this.state.inputQty =
+                unit === "g"
+                    ? String(Math.round(this.state.calculatedQty * 1000))
+                    : this.state.calculatedQty.toFixed(3);
+        }
     }
 
     setQuickWeight(grams) {
-        this.state.inputQty = (grams / 1000).toFixed(3);
+        this.state.inputQty =
+            this.state.weightUnit === "g" ? String(grams) : (grams / 1000).toFixed(3);
         return this._calculate("quantity", grams / 1000);
     }
 

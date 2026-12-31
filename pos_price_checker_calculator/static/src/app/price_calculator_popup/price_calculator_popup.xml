@@ -154,9 +154,13 @@
                         <div class="col-12 col-md-6">
                             <div class="calc-box d-flex flex-column h-100">
                                 <label class="calc-label d-flex align-items-center justify-content-between">
-                                    <span t-if="this.state.selectedProduct.is_weight">⚖️ Cantidad de Peso (Kg):</span>
+                                    <span t-if="this.state.selectedProduct.is_weight">⚖️ Cantidad de Peso (<t t-out="this.state.weightUnit === 'g' ? 'Gramos' : 'Kg'"/>):</span>
                                     <span t-else="">📦 Cantidad de Piezas:</span>
-                                    <span class="badge bg-light text-dark" t-out="this.state.selectedProduct.uom_name"/>
+                                    <div t-if="this.state.selectedProduct.is_weight" class="btn-group btn-group-sm" role="group">
+                                        <button type="button" t-att-class="'btn ' + (this.state.weightUnit === 'kg' ? 'btn-primary' : 'btn-outline-secondary')" t-on-click="() => this.setWeightUnit('kg')">Kg</button>
+                                        <button type="button" t-att-class="'btn ' + (this.state.weightUnit === 'g' ? 'btn-primary' : 'btn-outline-secondary')" t-on-click="() => this.setWeightUnit('g')">g</button>
+                                    </div>
+                                    <span t-else="" class="badge bg-light text-dark" t-out="this.state.selectedProduct.uom_name"/>
                                 </label>
                                 <div class="input-group mb-2">
                                     <input type="number"
@@ -164,10 +168,10 @@
                                            t-ref="this.qtyInputRef"
                                            class="form-control calc-input"
                                            t-att-disabled="this.state.isAdding"
-                                           t-att-placeholder="this.state.selectedProduct.is_weight ? '0.250' : '1'"
+                                           t-att-placeholder="this.state.selectedProduct.is_weight ? (this.state.weightUnit === 'g' ? 'Ej. 120' : '0.120') : '1'"
                                            t-att-value="this.state.inputQty"
                                            t-on-input="(ev) => this.onQtyInput(ev)"/>
-                                    <span class="input-group-text fw-bold bg-light" t-out="this.state.selectedProduct.is_weight ? 'Kg' : 'Pzs'"/>
+                                    <span class="input-group-text fw-bold bg-light" t-out="this.state.selectedProduct.is_weight ? (this.state.weightUnit === 'g' ? 'g' : 'Kg') : 'Pzs'"/>
                                 </div>
 
                                 <!-- Botones Rápidos de Gramos para Granel -->
