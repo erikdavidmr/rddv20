@@ -182,6 +182,20 @@ class InheritProductPricelist(models.Model):
         )
         best_pl = candidates[0]
 
+        # If POS has card surcharge (+2%) enabled, default to the 2.0 card mirror
+        # of the scheduled cash pricelist so POS displays card (+2%) prices by default
+        # and drops to cash price when Efectivo is selected.
+        if getattr(pos, 'enable_card_surcharge', False):
+            suffix = (getattr(pos, 'card_pricelist_suffix', None) or '2.0').strip().lower()
+            base_clean = (best_pl.name or '').strip().lower()
+            target_td_name = f"{base_clean} {suffix}".strip()
+            card_mirror = available_pls.filtered(
+                lambda p: getattr(p, 'is_special_td', False)
+                and (p.name or '').strip().lower() in (target_td_name, f"{base_clean} 2.0")
+            )[:1]
+            if card_mirror:
+                best_pl = card_mirror
+
         # Idempotency
         current_pl_id = getattr(pos.pricelist_id, 'id', pos.pricelist_id)
         if current_pl_id == best_pl.id:

@@ -119,3 +119,50 @@ export function findCardPricelist(pos, currentPricelist, paymentMethod = null) {
 
     return null;
 }
+
+export function findCashPricelist(pos, currentPricelist) {
+    if (!currentPricelist) return null;
+    const curClean = cleanName(currentPricelist.name || currentPricelist.display_name);
+    if (!currentPricelist.is_special_td && !curClean.includes("2.0")) {
+        return currentPricelist; // Ya es lista en efectivo
+    }
+
+    const plMap = new Map();
+    if (pos.models?.["product.pricelist"]?.getAll) {
+        for (const pl of pos.models["product.pricelist"].getAll()) {
+            if (pl && pl.id) plMap.set(pl.id, pl);
+        }
+    }
+    if (pos.config?.available_pricelist_ids) {
+        for (const pl of pos.config.available_pricelist_ids) {
+            if (pl && pl.id) plMap.set(pl.id, pl);
+        }
+    }
+    const cashPricelists = Array.from(plMap.values()).filter((pl) => {
+        const c = cleanName(pl.name || pl.display_name);
+        return !pl.is_special_td && !c.includes("2.0");
+    });
+
+    const suffix = (pos.config?.card_pricelist_suffix || "2.0").trim().toLowerCase();
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const targetCash = curClean
+        .replace(new RegExp(`\\s*${esc(suffix)}$`, "i"), "")
+        .replace(/\s*2\.0$/i, "")
+        .trim();
+
+    // 1. Exact match by stripped base name
+    for (const pl of cashPricelists) {
+        if (cleanName(pl.name || pl.display_name) === targetCash) {
+            return pl;
+        }
+    }
+    // 2. Partial match
+    for (const pl of cashPricelists) {
+        const c = cleanName(pl.name || pl.display_name);
+        if (targetCash && (c.includes(targetCash) || targetCash.includes(c))) {
+            return pl;
+        }
+    }
+    // 3. Fallback to first non-card pricelist if available
+    return cashPricelists[0] || null;
+}
