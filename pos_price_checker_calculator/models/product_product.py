@@ -34,7 +34,19 @@ class ProductProduct(models.Model):
         currency = pricelist.currency_id if pricelist else self.env.company.currency_id
 
         products = self.search(domain, limit=limit)
-        
+
+        # Buscar también códigos de barras de presentaciones/embalajes (product.uom) en Odoo 20
+        if query and 'product.uom' in self.env:
+            uom_matches = self.env['product.uom'].search([
+                ('barcode', 'ilike', query),
+                ('product_id.available_in_pos', '=', True),
+                ('product_id.sale_ok', '=', True),
+            ], limit=limit)
+            if uom_matches:
+                uom_prods = uom_matches.mapped('product_id')
+                exact_uom = uom_matches.filtered(lambda u: u.barcode and u.barcode == query).mapped('product_id')
+                products = (exact_uom + (uom_prods - exact_uom) + (products - uom_prods))[:limit]
+
         # Si la consulta coincide exactamente con un código de barras o código interno, priorizarlo primero
         if query:
             exact = products.filtered(lambda p: (p.barcode and p.barcode == query) or (p.default_code and p.default_code.lower() == query.lower()))
@@ -186,9 +198,15 @@ class ProductProduct(models.Model):
 
     @api.model
     def _is_weight_product(self, p):
-        uom_name = (p.uom_id.name or '').lower()
-        prod_name = (p.name or '').lower()
-        return p.to_weight or any(w in uom_name for w in ['kg', 'kilo', 'gram', 'gr', 'g ']) or 'granel' in prod_name
+        uom_name = (p.uom_id.name or '').strip().lower()
+        prod_name = (p.name or '').strip().lower()
+        if p.to_weight:
+            return True
+        if uom_name.startswith(('paq', 'caj', 'cja', 'bol', 'tira', 'disp')):
+            return False
+        if uom_name in ('kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos', 'g', 'gr', 'grs', 'gramo', 'gramos'):
+            return True
+        return '(granel)' in prod_name or 'a granel' in prod_name
 
     @api.model
     def _get_price_calculator_info(self, p, pricelist=None, currency=None):
@@ -265,5 +283,15 @@ class ProductProduct(models.Model):
             'price_incl': round(price_incl, 2),
             'price_excl': round(price_excl, 2),
             'quick_weights': quick_weights,
+            'pack_uoms': [
+                {
+                    'id': u.id,
+                    'name': u.name,
+                    'qty': round(u.factor, 3),
+                    'price_incl': self._calculator_quote(p, pricelist, currency, round(u.factor, 3), date)['total_included'],
+                }
+                for u in (p.product_tmpl_id.uom_ids.sorted(key=lambda x: x.factor) if not is_weight else [])
+                if u.factor and u.factor > 1.0
+            ],
             'siblings': siblings,
         }

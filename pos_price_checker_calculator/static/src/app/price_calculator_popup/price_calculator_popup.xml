@@ -78,6 +78,21 @@
                             </div>
                         </div>
 
+                        <!-- Presentaciones por Unidad de Medida (Paquete / Caja) -->
+                        <div t-if="this.state.selectedProduct.pack_uoms and this.state.selectedProduct.pack_uoms.length > 0" class="presentation-pills mt-2 pt-2 border-top">
+                            <div class="small fw-bold text-muted mb-1">
+                                📦 Precios por paquete / caja (Impuestos Incl.):
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <t t-foreach="this.state.selectedProduct.pack_uoms" t-as="pu" t-key="pu.id">
+                                    <span class="badge bg-light text-dark border p-2 d-flex align-items-center gap-1 fs-6">
+                                        <span t-out="pu.name"/>
+                                        <strong class="text-success ms-1" t-out="this.formatCurrency(pu.price_incl)"/>
+                                    </span>
+                                </t>
+                            </div>
+                        </div>
+
                         <!-- Presentaciones Hermanas (Granel vs Paquete vs Caja) -->
                         <div t-if="this.state.selectedProduct.siblings.length > 0" class="presentation-pills mt-2 pt-2 border-top">
                             <div class="small fw-bold text-muted mb-1">
