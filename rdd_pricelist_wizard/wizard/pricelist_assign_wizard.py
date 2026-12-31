@@ -35,6 +35,35 @@ class RddPricelistAssignWizard(models.TransientModel):
         digits='Product Price',
         readonly=True,
     )
+    is_bulk_product = fields.Boolean(
+        string='Es producto a granel',
+        compute='_compute_is_bulk_product',
+    )
+    regular_min_qty = fields.Float(
+        string='Cantidad mínima',
+        default=1.0,
+        digits=(16, 3),
+        required=True,
+        help='Para granel usa 0.01 (10g+), 0.25 (¼ kg), 0.50 (½ kg) o 1.0 (1 kg).',
+    )
+
+    @api.depends('product_tmpl_id', 'product_tmpl_id.to_weight', 'product_tmpl_id.uom_id')
+    def _compute_is_bulk_product(self):
+        for rec in self:
+            p = rec.product_tmpl_id
+            rec.is_bulk_product = bool(p and (p.to_weight or (p.uom_id and (p.uom_id.name or '').strip().lower() == 'kg')))
+
+    @api.onchange('product_tmpl_id')
+    def _onchange_product_bulk_defaults(self):
+        for rec in self:
+            if rec.is_bulk_product:
+                rec.regular_min_qty = 0.01
+                rec.wholesale_min_qty = 0.50
+            else:
+                rec.regular_min_qty = 1.0
+                if rec.wholesale_min_qty < 1.0:
+                    rec.wholesale_min_qty = 3.0
+
     product_categ_id = fields.Many2one(
         'product.category',
         string='Categoría',
@@ -42,19 +71,19 @@ class RddPricelistAssignWizard(models.TransientModel):
         readonly=True,
     )
     regular_card_price = fields.Float(
-        string='Tarjeta (+2%)',
+        string='Precio Tarjeta (+2%)',
         compute='_compute_card_prices',
         digits='Product Price',
         readonly=True,
     )
     wholesale_card_price = fields.Float(
-        string='Tarjeta (+2%)',
+        string='Mayoreo Tarjeta (+2%)',
         compute='_compute_card_prices',
         digits='Product Price',
         readonly=True,
     )
     promo_card_price = fields.Float(
-        string='Tarjeta (+2%)',
+        string='Promo Tarjeta (+2%)',
         compute='_compute_card_prices',
         digits='Product Price',
         readonly=True,
@@ -350,6 +379,8 @@ class RddPricelistAssignWizard(models.TransientModel):
             raise UserError(_('Selecciona las listas donde aplicarás la promoción.'))
         if self.regular_price <= 0:
             raise UserError(_('El precio regular debe ser mayor a 0.'))
+        if self.regular_min_qty <= 0:
+            raise UserError(_('La cantidad mínima debe ser mayor a 0.'))
 
         Tier = self.env['rdd.product.price.tier']
         company = self.product_tmpl_id.company_id or self.env.company
@@ -365,15 +396,15 @@ class RddPricelistAssignWizard(models.TransientModel):
                 Tier.create(dict(values, product_tmpl_id=self.product_tmpl_id.id, company_id=company.id, pricelist_id=pricelist.id, min_quantity=quantity))
 
         for pl in self.target_pricelist_ids:
-            upsert(pl, 1, self.regular_price, self.regular_margin)
+            upsert(pl, self.regular_min_qty, self.regular_price, self.regular_margin)
             if self.apply_wholesale:
-                if self.wholesale_price <= 0 or self.wholesale_min_qty <= 1:
-                    raise UserError(_('Mayoreo requiere precio positivo y cantidad mayor que 1.'))
+                if self.wholesale_price <= 0 or self.wholesale_min_qty <= self.regular_min_qty:
+                    raise UserError(_('El tramo de volumen requiere precio positivo y una cantidad mayor a la cantidad mínima regular.'))
                 upsert(pl, self.wholesale_min_qty, self.wholesale_price, self.wholesale_margin)
         if self.apply_promo:
             if self.promo_price <= 0:
                 raise UserError(_('El precio de promoción debe ser positivo.'))
             for pl in self.promo_pricelist_ids:
-                upsert(pl, 1, self.promo_price, self.promo_margin)
+                upsert(pl, self.regular_min_qty, self.promo_price, self.promo_margin)
         self.product_tmpl_id.list_price = self.regular_price
         return {'type': 'ir.actions.act_window_close'}

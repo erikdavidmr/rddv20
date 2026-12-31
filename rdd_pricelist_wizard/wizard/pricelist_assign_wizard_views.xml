@@ -7,6 +7,7 @@
             <form string="Excepción de Precio en Listas">
                 <sheet>
                     <field name="currency_id" invisible="1"/>
+                    <field name="is_bulk_product" invisible="1"/>
                     <div class="oe_title mb-2">
                         <h2 class="mb-1"><field name="product_tmpl_id" readonly="1" options="{'no_open': True}"/></h2>
                         <div class="text-muted">
@@ -45,7 +46,11 @@
                                placeholder="Selecciona listas base (ej. L3, L2, L3 40)..."/>
                     </group>
 
-                    <group col="4">
+                    <div class="alert alert-info py-1 px-2 mb-2" role="status" invisible="not is_bulk_product">
+                        <i class="fa fa-balance-scale me-1"/><strong>Producto a granel (kg):</strong> captura el precio por kg y elige el escalón (<code>0.01</code> = 10g+, <code>0.25</code> = ¼ kg, <code>0.50</code> = ½ kg, <code>1.0</code> = 1 kg+).
+                    </div>
+                    <group col="6">
+                        <field name="regular_min_qty" string="Cant. mín."/>
                         <label for="regular_margin" string="Margen (%)"/>
                         <div class="o_row">
                             <field name="regular_margin" readonly="pricing_mode == 'price'" force_save="1"/>

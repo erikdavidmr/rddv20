@@ -58,46 +58,90 @@ class ProductTemplate(models.Model):
                 tmpl.effective_prices_html = Markup("<div class='text-muted'>Guarda el producto para consultar sus precios vigentes.</div>")
                 continue
             cost = variant.standard_price
-            rows = []
-            for pl in pls:
-                price_cash = pl._get_product_price(variant, 1.0)
-                price_card = price_cash * 1.02
-                has_exc = Item.search_count([
-                    ("pricelist_id", "=", pl.id),
-                    ("applied_on", "=", "1_product"),
-                    ("product_tmpl_id", "=", tmpl.id),
-                ]) > 0
-                badge = (
-                    "<span class='badge rounded-pill text-bg-primary'>Excepción</span>"
-                    if has_exc
-                    else "<span class='badge rounded-pill text-bg-success'>Categoría</span>"
-                )
-                margin_pct = ((price_cash - cost) / price_cash * 100.0) if (price_cash > 0 and cost > 0) else 0.0
-                rows.append(
-                    f"<tr>"
-                    f"<td><strong>{escape(pl.name)}</strong></td>"
-                    f"<td class='text-center'>{badge}</td>"
-                    f"<td class='text-end text-muted'>{margin_pct:.1f}%</td>"
-                    f"<td class='text-end fw-semibold'>${price_cash:,.2f}</td>"
-                    f"<td class='text-end fw-semibold text-primary'>${price_card:,.2f}</td>"
-                    f"</tr>"
-                )
-            cat_label = escape(tmpl.categ_id.complete_name or tmpl.categ_id.name or "Sin categoría")
             uom_label = escape(tmpl.uom_id.name or "u")
-            tmpl.effective_prices_html = Markup(
-                f"<div class='border rounded p-2 bg-light mb-3'>"
-                f"<div class='d-flex justify-content-between align-items-center mb-2'>"
-                f"<span><strong>Precios vigentes hoy</strong> · Categoría: <span class='text-primary'>{cat_label}</span></span>"
-                f"<span class='text-muted small'>Costo AVCO: <strong>${cost:,.2f}</strong> / {uom_label}</span>"
-                f"</div>"
-                f"<div class='table-responsive' style='max-height: 240px; overflow-y: auto;'>"
-                f"<table class='table table-sm table-hover mb-0 bg-white'>"
-                f"<thead class='table-light'><tr>"
-                f"<th>Lista</th><th class='text-center'>Origen</th>"
-                f"<th class='text-end'>Margen</th><th class='text-end'>Efectivo</th>"
-                f"<th class='text-end'>Tarjeta (+2%)</th>"
-                f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div></div>"
-            )
+            is_bulk = bool(tmpl.to_weight or (tmpl.uom_id and (tmpl.uom_id.name or "").strip().lower() == "kg"))
+            cat_label = escape(tmpl.categ_id.complete_name or tmpl.categ_id.name or "Sin categoría")
+
+            if is_bulk:
+                rows = []
+                for pl in pls:
+                    p01 = pl._get_product_price(variant, 0.01)
+                    p25 = pl._get_product_price(variant, 0.25)
+                    p50 = pl._get_product_price(variant, 0.50)
+                    p100 = pl._get_product_price(variant, 1.0)
+                    has_exc = Item.search_count([
+                        ("pricelist_id", "=", pl.id),
+                        ("applied_on", "=", "1_product"),
+                        ("product_tmpl_id", "=", tmpl.id),
+                    ]) > 0
+                    badge = (
+                        "<span class='badge rounded-pill text-bg-primary'>Excepción</span>"
+                        if has_exc
+                        else "<span class='badge rounded-pill text-bg-success'>Categoría</span>"
+                    )
+                    rows.append(
+                        f"<tr>"
+                        f"<td><strong>{escape(pl.name)}</strong></td>"
+                        f"<td class='text-center'>{badge}</td>"
+                        f"<td class='text-end'>${p01:,.2f} <small class='text-primary'>(${p01*1.02:,.2f})</small></td>"
+                        f"<td class='text-end'>${p25:,.2f} <small class='text-primary'>(${p25*1.02:,.2f})</small></td>"
+                        f"<td class='text-end'>${p50:,.2f} <small class='text-primary'>(${p50*1.02:,.2f})</small></td>"
+                        f"<td class='text-end fw-semibold'>${p100:,.2f} <small class='text-primary'>(${p100*1.02:,.2f})</small></td>"
+                        f"</tr>"
+                    )
+                tmpl.effective_prices_html = Markup(
+                    f"<div class='border rounded p-2 bg-light mb-3'>"
+                    f"<div class='d-flex justify-content-between align-items-center mb-2'>"
+                    f"<span><strong>⚖️ Granel (precios por kg · Efectivo <span class='text-primary'>(Tarjeta +2%)</span>)</strong> · Categoría: <span class='text-primary'>{cat_label}</span></span>"
+                    f"<span class='text-muted small'>Costo AVCO: <strong>${cost:,.2f}</strong> / {uom_label}</span>"
+                    f"</div>"
+                    f"<div class='table-responsive' style='max-height: 260px; overflow-y: auto;'>"
+                    f"<table class='table table-sm table-hover mb-0 bg-white'>"
+                    f"<thead class='table-light'><tr>"
+                    f"<th>Lista</th><th class='text-center'>Origen</th>"
+                    f"<th class='text-end'>10g+ (0.01)</th><th class='text-end'>¼ kg (0.25)</th>"
+                    f"<th class='text-end'>½ kg (0.50)</th><th class='text-end'>1 kg+ (1.0)</th>"
+                    f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div></div>"
+                )
+            else:
+                rows = []
+                for pl in pls:
+                    price_cash = pl._get_product_price(variant, 1.0)
+                    price_card = price_cash * 1.02
+                    has_exc = Item.search_count([
+                        ("pricelist_id", "=", pl.id),
+                        ("applied_on", "=", "1_product"),
+                        ("product_tmpl_id", "=", tmpl.id),
+                    ]) > 0
+                    badge = (
+                        "<span class='badge rounded-pill text-bg-primary'>Excepción</span>"
+                        if has_exc
+                        else "<span class='badge rounded-pill text-bg-success'>Categoría</span>"
+                    )
+                    margin_pct = ((price_cash - cost) / price_cash * 100.0) if (price_cash > 0 and cost > 0) else 0.0
+                    rows.append(
+                        f"<tr>"
+                        f"<td><strong>{escape(pl.name)}</strong></td>"
+                        f"<td class='text-center'>{badge}</td>"
+                        f"<td class='text-end text-muted'>{margin_pct:.1f}%</td>"
+                        f"<td class='text-end fw-semibold'>${price_cash:,.2f}</td>"
+                        f"<td class='text-end fw-semibold text-primary'>${price_card:,.2f}</td>"
+                        f"</tr>"
+                    )
+                tmpl.effective_prices_html = Markup(
+                    f"<div class='border rounded p-2 bg-light mb-3'>"
+                    f"<div class='d-flex justify-content-between align-items-center mb-2'>"
+                    f"<span><strong>Precios vigentes hoy</strong> · Categoría: <span class='text-primary'>{cat_label}</span></span>"
+                    f"<span class='text-muted small'>Costo AVCO: <strong>${cost:,.2f}</strong> / {uom_label}</span>"
+                    f"</div>"
+                    f"<div class='table-responsive' style='max-height: 240px; overflow-y: auto;'>"
+                    f"<table class='table table-sm table-hover mb-0 bg-white'>"
+                    f"<thead class='table-light'><tr>"
+                    f"<th>Lista</th><th class='text-center'>Origen</th>"
+                    f"<th class='text-end'>Margen</th><th class='text-end'>Efectivo</th>"
+                    f"<th class='text-end'>Tarjeta (+2%)</th>"
+                    f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div></div>"
+                )
 
     def action_open_pricelist_assign_wizard(self):
         self.ensure_one()

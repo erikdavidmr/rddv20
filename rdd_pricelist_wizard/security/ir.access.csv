@@ -1,5 +1,5 @@
 id,name,model_id,group_id/id,operation,domain
-access_rdd_pricelist_assign_wizard,rdd.pricelist.assign.wizard,rdd.pricelist.assign.wizard,base.group_user,crud,
+access_rdd_pricelist_assign_wizard,rdd.pricelist.assign.wizard,rdd.pricelist.assign.wizard,product.group_product_manager,crud,
 access_rdd_product_price_tier_user,rdd.product.price.tier.user,rdd.product.price.tier,base.group_user,r,
 access_rdd_product_price_tier_manager,rdd.product.price.tier.manager,rdd.product.price.tier,product.group_product_manager,crud,
 rdd_product_price_tier_company,Tramos por compañía,rdd.product.price.tier,,crud,"[('company_id', 'in', company_ids)]"
