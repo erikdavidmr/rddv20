@@ -32,9 +32,11 @@
         ],
         'point_of_sale.assets': [
             "rdd_module/static/src/app/navbar/closing_popup/closing_popup.xml",
+            "rdd_module/static/src/app/patches/pack_display_patch.js",
         ],
         'point_of_sale._assets_pos': [
             "rdd_module/static/src/app/navbar/closing_popup/closing_popup.xml",
+            "rdd_module/static/src/app/patches/pack_display_patch.js",
         ],
         'point_of_sale.customer_display_assets': [
             ('include', 'point_of_sale.base_app'),
