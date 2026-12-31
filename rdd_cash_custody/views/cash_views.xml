@@ -38,7 +38,7 @@
                     <group string="Origen"><field name="company_id"/><field name="session_id" readonly="id" domain="[('state','=','closed')]"/><field name="cashier_id"/>
                         <field name="courier_id" readonly="state != 'draft'"/><field name="seal" readonly="state != 'draft'"/></group>
                     <group string="Arqueo del cierre"><field name="currency_id" invisible="1"/><field name="expected" readonly="state != 'draft'"/>
-                        <field name="counted" readonly="state != 'draft'"/><field name="retained" readonly="state != 'draft'"/><field name="declared"/></group>
+                        <field name="counted" readonly="state != 'draft'"/><field name="retained" readonly="state != 'draft'"/><field name="advance_withdrawals" readonly="state != 'draft'"/><field name="declared"/></group>
                 </group>
                 <notebook>
                     <page string="Desglose de billetes y retiros" invisible="not close_summary">

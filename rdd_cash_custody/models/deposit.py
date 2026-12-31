@@ -131,7 +131,7 @@ class CashDeposit(models.Model):
 
     @api.depends("confirmed_by_id", "statement_line_id.is_reconciled", "statement_line_id.move_id.state",
                  "statement_line_id.move_id.line_ids.matched_debit_ids", "transfer_line_id",
-                 "line_ids.envelope_id.cash_out_line_id.move_id.state")
+                 "line_ids.envelope_id.cash_out_line_id.move_id.state", "line_ids.envelope_id.transit_move_id.state")
     def _compute_confirmation(self):
         for deposit in self:
             deposit.bank_confirmed = bool(deposit.confirmed_by_id and deposit.sudo()._has_native_match())

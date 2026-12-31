@@ -18,6 +18,7 @@ class CashEnvelope(models.Model):
     expected = fields.Monetary(required=True)
     counted = fields.Monetary(required=True)
     retained = fields.Monetary()
+    advance_withdrawals = fields.Monetary(string="Retiros anticipados")
     declared = fields.Monetary(compute="_compute_declared", store=True)
     closing_note = fields.Text()
     closing_evidence = fields.Binary(attachment=False)
@@ -34,8 +35,12 @@ class CashEnvelope(models.Model):
         "account.bank.statement.line", string="Salida de efectivo",
         readonly=True, copy=False, ondelete="restrict", groups="account.group_account_user",
     )
+    transit_move_id = fields.Many2one(
+        "account.move", string="Póliza consolidada a tránsito",
+        readonly=True, copy=False, ondelete="restrict", groups="account.group_account_user",
+    )
     cash_out_move_id = fields.Many2one(
-        related="cash_out_line_id.move_id", string="Póliza de efectivo en tránsito",
+        "account.move", compute="_compute_cash_out_move", string="Póliza de efectivo en tránsito",
         groups="account.group_account_user",
     )
     verified = fields.Monetary()
@@ -56,7 +61,7 @@ class CashEnvelope(models.Model):
     _seal_once = models.Constraint("unique(company_id, seal)", "El sello ya está registrado en esta sucursal.")
 
     _draft_fields = frozenset({"session_id", "courier_id", "seal", "expected", "counted",
-                               "retained", "closing_note", "closing_evidence"})
+                               "retained", "advance_withdrawals", "closing_note", "closing_evidence"})
     _receipt_fields = frozenset({"seal_intact", "receipt_signature"})
     _verification_fields = frozenset({"verified", "verification_note", "verification_evidence"})
 
@@ -65,10 +70,15 @@ class CashEnvelope(models.Model):
         for envelope in self:
             envelope.name = "%s · %s" % (envelope.session_id.name or "", envelope.seal or "")
 
-    @api.depends("counted", "retained")
+    @api.depends("counted", "retained", "advance_withdrawals")
     def _compute_declared(self):
         for envelope in self:
-            envelope.declared = envelope.counted - envelope.retained
+            envelope.declared = (envelope.counted - envelope.retained) + envelope.advance_withdrawals
+
+    @api.depends("transit_move_id", "cash_out_line_id.move_id")
+    def _compute_cash_out_move(self):
+        for envelope in self:
+            envelope.cash_out_move_id = envelope.transit_move_id or envelope.cash_out_line_id.move_id
 
     @api.depends("verified", "state", "allocation_ids.amount", "allocation_ids.deposit_id.state")
     def _compute_pending(self):
@@ -137,7 +147,7 @@ class CashEnvelope(models.Model):
         self._lock()
         if self.state != "draft":
             raise UserError(_("El sobre debe estar en borrador."))
-        if min(self.expected, self.counted, self.retained) < 0 or self.declared <= 0 or not self.seal.strip():
+        if min(self.expected, self.counted, self.retained, self.advance_withdrawals, self.counted - self.retained) < 0 or self.declared <= 0 or not self.seal.strip():
             raise ValidationError(_("Comprueba los importes y captura el sello."))
         if self.company_id not in self.courier_id.company_ids:
             raise ValidationError(_("El mensajero debe tener acceso a la sucursal."))
@@ -176,12 +186,14 @@ class CashEnvelope(models.Model):
         if self.state != "prepared" or not self.receipt_signature or not self.seal_intact:
             raise UserError(_("Confirma sello íntegro y adjunta o dibuja la firma. El contenido se cuenta después."))
         with self.env.cr.savepoint():
-            outgoing = self._post_cash_withdrawal()
+            outgoing, transit_move = self._post_cash_withdrawal()
             # The courier can authorize the configured operation after signing.
             # Only the generated accounting link is written with elevated access.
             super(CashEnvelope, self.sudo()).write({
                 "state": "received", "received_by_id": self.env.uid,
-                "received_at": fields.Datetime.now(), "cash_out_line_id": outgoing.id,
+                "received_at": fields.Datetime.now(),
+                "cash_out_line_id": outgoing.id if outgoing else False,
+                "transit_move_id": transit_move.id if transit_move else False,
             })
 
     def _post_cash_withdrawal(self):
@@ -217,23 +229,69 @@ class CashEnvelope(models.Model):
         envelope.env.flush_all()
         if currency.compare_amounts(config._get_opening_balance(), envelope.counted):
             raise UserError(_("El saldo del diario difiere del arqueo firmado. Aclara los movimientos de caja antes de confirmar."))
-        outgoing = envelope.env["account.bank.statement.line"].with_context(no_retrieve_partner=True).create({
-            "amount": -currency.round(envelope.declared),
-            "journal_id": journal.id,
+        closing_withdrawal = currency.round(envelope.counted - envelope.retained)
+        advance = currency.round(envelope.advance_withdrawals)
+        if currency.compare_amounts(advance, 0) <= 0:
+            outgoing = envelope.env["account.bank.statement.line"].with_context(no_retrieve_partner=True).create({
+                "amount": -currency.round(envelope.declared),
+                "journal_id": journal.id,
+                "company_id": company.id,
+                "date": date,
+                "statement_id": False,
+                "pos_session_id": session.id,
+                "counterpart_account_id": account.id,
+                "payment_ref": _("Entrega sellada %(session)s · %(seal)s", session=session.name, seal=envelope.seal),
+            })
+            envelope.env.flush_all()
+            journal.invalidate_recordset(["current_statement_balance", "has_statement_lines"])
+            if outgoing.move_id.state != "posted" or currency.compare_amounts(
+                config._get_opening_balance(), envelope.retained
+            ):
+                raise UserError(_("La salida no deja el saldo esperado. Revisa las fechas y los movimientos del diario de caja."))
+            return outgoing, envelope.env["account.move"]
+
+        suspense = journal.suspense_account_id
+        if not suspense:
+            raise UserError(_("Configura la cuenta transitoria en el diario de efectivo de esta caja."))
+        outgoing = envelope.env["account.bank.statement.line"]
+        if currency.compare_amounts(closing_withdrawal, 0) > 0:
+            outgoing = envelope.env["account.bank.statement.line"].with_context(no_retrieve_partner=True).create({
+                "amount": -closing_withdrawal,
+                "journal_id": journal.id,
+                "company_id": company.id,
+                "date": date,
+                "statement_id": False,
+                "pos_session_id": session.id,
+                "counterpart_account_id": suspense.id,
+                "payment_ref": _("Entrega sellada %(session)s · %(seal)s", session=session.name, seal=envelope.seal),
+            })
+            envelope.env.flush_all()
+            journal.invalidate_recordset(["current_statement_balance", "has_statement_lines"])
+            if outgoing.move_id.state != "posted" or currency.compare_amounts(
+                config._get_opening_balance(), envelope.retained
+            ):
+                raise UserError(_("La salida no deja el saldo esperado. Revisa las fechas y los movimientos del diario de caja."))
+
+        misc_journal = envelope.env["account.journal"].search([
+            ("company_id", "=", company.id), ("type", "=", "general"),
+        ], order="id", limit=1)
+        if not misc_journal:
+            misc_journal = envelope.env["account.journal"].with_company(company)._ensure_company_account_journal()
+        ref = _("Entrega consolidada %(session)s · %(seal)s (cierre + retiros anticipados)", session=session.name, seal=envelope.seal)
+        total_declared = currency.round(envelope.declared)
+        transit_move = envelope.env["account.move"].create({
+            "move_type": "entry",
+            "journal_id": misc_journal.id,
             "company_id": company.id,
             "date": date,
-            "statement_id": False,
-            "pos_session_id": session.id,
-            "counterpart_account_id": account.id,
-            "payment_ref": _("Entrega sellada %(session)s · %(seal)s", session=session.name, seal=envelope.seal),
+            "ref": ref,
+            "line_ids": [
+                (0, 0, {"name": ref, "account_id": account.id, "debit": total_declared, "credit": 0.0}),
+                (0, 0, {"name": ref, "account_id": suspense.id, "debit": 0.0, "credit": total_declared}),
+            ],
         })
-        envelope.env.flush_all()
-        journal.invalidate_recordset(["current_statement_balance", "has_statement_lines"])
-        if outgoing.move_id.state != "posted" or currency.compare_amounts(
-            config._get_opening_balance(), envelope.retained
-        ):
-            raise UserError(_("La salida no deja el saldo esperado. Revisa las fechas y los movimientos del diario de caja."))
-        return outgoing
+        transit_move.action_post()
+        return outgoing, transit_move
 
     def action_verify(self):
         self.ensure_one()
@@ -257,7 +315,8 @@ class CashEnvelope(models.Model):
 
     def _cash_transit_item(self):
         self.ensure_one()
-        return self.cash_out_line_id.move_id.line_ids.filtered(
+        move = self.transit_move_id or self.cash_out_line_id.move_id
+        return move.line_ids.filtered(
             lambda item: item.debit > 0 and item.company_id == self.company_id
         )
 
@@ -285,6 +344,20 @@ class PosSession(models.Model):
         context = {"default_session_id": self.id, "default_counted": self.closing_balance}
         snapshot = self.rdd_close_snapshot or {}
         payments = snapshot.get("payments") or []
+        withdrawals = [
+            row for row in (snapshot.get("withdrawals") or [])
+            if "-out-" in (row.get("name") or "")
+        ]
+        if withdrawals:
+            adv_total = sum(row.get("amount", 0.0) for row in withdrawals)
+        else:
+            cash_lines = self.env["account.bank.statement.line"].sudo().search([
+                ("pos_session_id", "=", self.id),
+                ("amount", "<", 0),
+                ("payment_ref", "ilike", "-out-"),
+            ])
+            adv_total = sum(-l.amount for l in cash_lines)
+        context["default_advance_withdrawals"] = self.currency_id.round(adv_total)
         if payments:
             cash = payments[0]
             context["default_expected"] = cash.get("expected", self.closing_balance)
