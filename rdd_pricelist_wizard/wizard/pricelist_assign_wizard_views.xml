@@ -1,67 +1,130 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
     <record id="view_rdd_pricelist_assign_wizard_form" model="ir.ui.view">
         <field name="name">rdd.pricelist.assign.wizard.form</field>
         <field name="model">rdd.pricelist.assign.wizard</field>
         <field name="arch" type="xml">
-            <form string="Asignación Rápida de Precios">
+            <form string="Excepción de Precio en Listas">
                 <sheet>
-                    <div class="oe_title"><h2><field name="product_tmpl_id" readonly="1" options="{'no_open': True}"/></h2></div>
-                    <div class="alert alert-info" role="note">
-                        <strong>Configura en tres pasos:</strong> revisa el costo, elige precio o margen y selecciona las listas donde guardar.
-                        Solo se modifican los destinos seleccionados. Las listas tarjeta heredadas conservan su incremento.
+                    <field name="currency_id" invisible="1"/>
+                    <div class="oe_title mb-2">
+                        <h2 class="mb-1"><field name="product_tmpl_id" readonly="1" options="{'no_open': True}"/></h2>
+                        <div class="text-muted">
+                            Categoría: <field name="product_categ_id" readonly="1" options="{'no_open': True}" class="oe_inline fw-semibold"/>
+                            · Unidad: <field name="product_uom_id" readonly="1" options="{'no_open': True}" class="oe_inline fw-semibold"/>
+                        </div>
                     </div>
-                    <group string="1. Revisa la referencia">
-                        <group><field name="product_uom_id"/><field name="currency_id" invisible="1"/>
-                            <field name="cost_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                        </group>
-                        <group><field name="current_sale_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                            <div class="text-muted" colspan="2">Costo de la compañía actual. El resultado usa la misma base de precio de las listas; no añade impuestos.</div>
-                        </group>
-                    </group>
-                    <group string="2. Elige qué quieres capturar">
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <div class="border rounded p-2 bg-light text-center">
+                                <div class="small text-muted">Costo AVCO</div>
+                                <div class="fs-5 fw-bold"><field name="cost_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/></div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2 bg-light text-center">
+                                <div class="small text-muted">Efectivo calculado</div>
+                                <div class="fs-5 fw-bold text-success"><field name="regular_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/></div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2 bg-light text-center">
+                                <div class="small text-muted">Tarjeta (+2%)</div>
+                                <div class="fs-5 fw-bold text-primary"><field name="regular_card_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <group>
                         <field name="pricing_mode" widget="radio" options="{'horizontal': True}"/>
-                        <div colspan="2" class="text-muted">Margen sobre venta: precio = costo ÷ (1 − margen / 100). Ejemplo: costo $80 y margen 20% → precio $100. Escribe 20, no 0.20.</div>
+                        <field name="target_pricelist_ids"
+                               widget="many2many_tags"
+                               domain="[('is_special_td', '=', False), ('use_time_schedule', '=', False)]"
+                               options="{'no_create': True}"
+                               placeholder="Selecciona listas base (ej. L3, L2, L3 40)..."/>
                     </group>
-                    <group string="3. Selecciona los destinos y el precio regular">
-                        <field name="target_pricelist_ids" widget="many2many_tags" placeholder="Selecciona las listas base que quieres modificar..."/>
-                        <group>
-                            <field name="regular_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="pricing_mode == 'margin'" force_save="1"/>
-                        </group>
-                        <group>
-                            <label for="regular_margin" string="Margen sobre venta"/>
-                            <div class="o_row"><field name="regular_margin" readonly="pricing_mode == 'price'" force_save="1"/><span>%</span></div>
-                        </group>
-                        <div class="text-warning" colspan="2" invisible="regular_margin &gt;= 0">El precio regular está por debajo del costo. Revisa antes de guardar.</div>
+
+                    <group col="4">
+                        <label for="regular_margin" string="Margen (%)"/>
+                        <div class="o_row">
+                            <field name="regular_margin" readonly="pricing_mode == 'price'" force_save="1"/>
+                            <span>%</span>
+                        </div>
+                        <field name="regular_price"
+                               string="Precio Efectivo"
+                               widget="monetary"
+                               options="{'currency_field': 'currency_id'}"
+                               readonly="pricing_mode == 'margin'"
+                               force_save="1"/>
                     </group>
-                    <group string="Opcional: otros precios">
-                        <group string="Según la cantidad comprada">
-                            <field name="apply_wholesale"/>
-                            <div class="text-muted" colspan="2">Agrega un tramo en las mismas listas base seleccionadas arriba; no elige automáticamente una lista de mayoreo. El precio es por unidad, en la unidad del producto (pieza, paquete o kg).</div>
-                            <div class="text-muted" colspan="2">Ejemplo: desde 3 paquetes, cada paquete cuesta $88.89. Si capturas margen, se calcula igual que el regular: costo ÷ (1 − margen / 100).</div>
-                            <field name="wholesale_min_qty" string="Desde esta cantidad" invisible="not apply_wholesale"/>
-                            <field name="wholesale_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="pricing_mode == 'margin'" force_save="1" invisible="not apply_wholesale"/>
-                            <label for="wholesale_margin" string="Margen sobre venta" invisible="not apply_wholesale"/>
-                            <div class="o_row" invisible="not apply_wholesale"><field name="wholesale_margin" readonly="pricing_mode == 'price'" force_save="1"/><span>%</span></div>
-                            <div class="text-muted" colspan="2" invisible="not apply_wholesale">Se agrega a las mismas listas base. La cantidad debe ser mayor que 1, en la unidad del producto.</div>
-                        </group>
-                        <group string="En listas diferentes">
-                            <field name="apply_promo"/>
-                            <div class="text-muted" colspan="2">Guarda otro precio en las listas que selecciones aquí, por ejemplo: regular $100 y lista de miércoles $90. Puedes capturar precio o margen con el mismo modo elegido arriba.</div>
-                            <div class="text-muted" colspan="2">Esta opción no programa fechas ni activa promociones por sí sola. Los días, horarios y vigencias se configuran en la lista especial.</div>
-                            <field name="promo_pricelist_ids" widget="many2many_tags" invisible="not apply_promo" placeholder="Selecciona dónde guardar el precio especial..."/>
-                            <field name="promo_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="pricing_mode == 'margin'" force_save="1" invisible="not apply_promo"/>
-                            <label for="promo_margin" string="Margen sobre venta" invisible="not apply_promo"/>
-                            <div class="o_row" invisible="not apply_promo"><field name="promo_margin" readonly="pricing_mode == 'price'" force_save="1"/><span>%</span></div>
-                        </group>
-                    </group>
-                    <div class="alert alert-warning" role="note">Al guardar se actualiza el precio de venta de la ficha y los tramos indicados. Los demás tramos se conservan. Los tramos conservan el margen y calculan el precio con el costo estándar actual de la compañía. Si cambia el costo, cambia el precio; tarjeta hereda su incremento.</div>
-                    <notebook><page string="Consultar reglas actuales"><field name="existing_rules_html" nolabel="1"/></page></notebook>
+
+                    <div class="alert alert-danger py-1 px-2 mb-2" role="alert" invisible="regular_margin &gt;= 0">
+                        <i class="fa fa-exclamation-triangle me-1"/>El precio está por debajo del costo AVCO.
+                    </div>
+
+                    <notebook class="mt-2">
+                        <page string="Reglas actuales" name="current_rules">
+                            <field name="existing_rules_html" nolabel="1"/>
+                        </page>
+                        <page string="Mayoreo por cantidad" name="wholesale">
+                            <group>
+                                <field name="apply_wholesale" string="Activar precio por volumen"/>
+                            </group>
+                            <group col="4" invisible="not apply_wholesale">
+                                <field name="wholesale_min_qty" string="Desde cantidad"/>
+                                <label for="wholesale_margin" string="Margen (%)"/>
+                                <div class="o_row">
+                                    <field name="wholesale_margin" readonly="pricing_mode == 'price'" force_save="1"/>
+                                    <span>%</span>
+                                </div>
+                                <field name="wholesale_price"
+                                       string="Precio Efectivo"
+                                       widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"
+                                       readonly="pricing_mode == 'margin'"
+                                       force_save="1"/>
+                                <field name="wholesale_card_price"
+                                       string="Tarjeta (+2%)"
+                                       widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"
+                                       readonly="1"/>
+                            </group>
+                        </page>
+                        <page string="Otra lista / Promo" name="promo">
+                            <group>
+                                <field name="apply_promo" string="Guardar otro precio en listas adicionales"/>
+                                <field name="promo_pricelist_ids"
+                                       widget="many2many_tags"
+                                       domain="[('is_special_td', '=', False), ('use_time_schedule', '=', False)]"
+                                       options="{'no_create': True}"
+                                       invisible="not apply_promo"
+                                       placeholder="Ej. L3 MAYOREO, L1 PDVS..."/>
+                            </group>
+                            <group col="4" invisible="not apply_promo">
+                                <label for="promo_margin" string="Margen (%)"/>
+                                <div class="o_row">
+                                    <field name="promo_margin" readonly="pricing_mode == 'price'" force_save="1"/>
+                                    <span>%</span>
+                                </div>
+                                <field name="promo_price"
+                                       string="Precio Efectivo"
+                                       widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"
+                                       readonly="pricing_mode == 'margin'"
+                                       force_save="1"/>
+                                <field name="promo_card_price"
+                                       string="Tarjeta (+2%)"
+                                       widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"
+                                       readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
                 </sheet>
 
                 <footer>
-                    <button name="action_apply_prices" string="Aplicar a las listas seleccionadas" type="object" class="btn-primary" icon="fa-check"/>
+                    <button name="action_apply_prices" string="Guardar excepción" type="object" class="btn-primary" icon="fa-check"/>
                     <button string="Cancelar" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>
@@ -69,12 +132,11 @@
     </record>
 
     <record id="action_rdd_pricelist_assign_wizard" model="ir.actions.act_window">
-        <field name="name">Asignador Rápido de Precios</field>
+        <field name="name">Excepción de Precio en Listas</field>
         <field name="res_model">rdd.pricelist.assign.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
         <field name="binding_model_id" ref="product.model_product_template"/>
         <field name="binding_view_types">form</field>
     </record>
-
 </odoo>

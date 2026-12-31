@@ -1,61 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
     <record id="view_product_template_form_pricelist_wizard_inherit" model="ir.ui.view">
         <field name="name">product.template.form.pricelist.wizard.inherit</field>
         <field name="model">product.template</field>
         <field name="inherit_id" ref="product.product_template_form_view"/>
         <field name="arch" type="xml">
-            <!-- Header con botón principal antes de sheet -->
             <xpath expr="//sheet" position="before">
                 <header>
-                    <button name="action_open_pricelist_assign_wizard" groups="product.group_product_manager"
-                            string="Asignar a Listas de Precios"
+                    <button name="action_open_pricelist_assign_wizard"
+                            groups="product.group_product_manager"
+                            string="Excepción de Precio"
                             type="object"
                             class="btn-primary"
                             icon="fa-tags"/>
                 </header>
             </xpath>
 
-            <!-- Smart button en la caja de botones -->
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button class="oe_stat_button"
-                        name="action_open_pricelist_assign_wizard" groups="product.group_product_manager"
+                        name="action_open_pricelist_assign_wizard"
+                        groups="product.group_product_manager"
                         type="object"
                         icon="fa-list-ol">
-                    <field string="En Listas" name="pricelist_rule_count" widget="statinfo"/>
+                    <field string="Excepciones" name="pricelist_rule_count" widget="statinfo"/>
                 </button>
             </xpath>
 
-            <!-- Botón de acceso directo junto al precio de venta -->
-            <xpath expr="//div[@name='list_price_per_uom_id']" position="after">
-                <button name="action_open_pricelist_assign_wizard" groups="product.group_product_manager"
-                        type="object"
-                        string="Asignar en Listas"
-                        icon="fa-pencil"
-                        class="btn-link oe_inline p-0 ms-2"/>
-            </xpath>
             <xpath expr="//notebook" position="inside">
-                <page string="Tramos y Niveles de Precio" name="rdd_price_tiers" groups="product.group_product_manager">
-                    <group>
-                        <field name="rdd_brand_id"/>
-                        <field name="uom_id" readonly="True"/>
-                        <field name="tier_regular_pricelist_id" domain="[('is_special_td', '=', False)]" options="{'no_create': True}"/>
+                <page string="Precios y Márgenes" name="rdd_price_tiers" groups="product.group_product_manager">
+                    <field name="effective_prices_html" nolabel="1"/>
+
+                    <group col="4" class="mt-2">
+                        <field name="rdd_brand_id" placeholder="Opcional..."/>
+                        <field name="tier_regular_pricelist_id"
+                               domain="[('is_special_td', '=', False), ('use_time_schedule', '=', False)]"
+                               options="{'no_create': True}"/>
                     </group>
-                    <div class="alert alert-info" role="status">Capture el precio unitario por pieza o kilogramo, antes de impuestos. Los cambios se guardan automáticamente en las listas de efectivo. Tarjeta hereda su recargo.</div>
-                    <div class="mb-3">
-                        <button name="action_import_price_tiers" string="Cargar reglas existentes" type="object" class="btn-secondary me-2"/>
-                        <button name="action_sync_price_tiers" string="Sincronizar a listas" type="object" class="btn-secondary me-2"/>
-                        <button name="action_open_mass_price_update" string="Actualizar por lote" type="object" class="btn-secondary"/>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+                        <h4 class="mb-0">Excepciones individuales de este producto</h4>
+                        <div>
+                            <button name="action_open_pricelist_assign_wizard" string="+ Nueva excepción" type="object" class="btn-primary btn-sm me-1"/>
+                            <button name="action_import_price_tiers" string="Cargar existentes" type="object" class="btn-secondary btn-sm me-1"/>
+                            <button name="action_open_mass_price_update" string="Cambio masivo" type="object" class="btn-secondary btn-sm"/>
+                        </div>
                     </div>
+
                     <field name="price_tier_ids" context="{'default_company_id': company_id or allowed_company_ids[0]}">
-                        <list editable="bottom" decoration-danger="margin &lt; 10" decoration-warning="margin &gt;= 10 and margin &lt; 20" decoration-success="margin &gt;= 20">
-                            <field name="company_id" groups="base.group_multi_company"/>
-                            <field name="pricelist_id" domain="[('is_special_td', '=', False)]" options="{'no_create': True}"/>
-                            <field name="min_quantity"/>
+                        <list editable="bottom"
+                              decoration-danger="margin &lt; 10"
+                              decoration-warning="margin &gt;= 10 and margin &lt; 20"
+                              decoration-success="margin &gt;= 20">
+                            <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                            <field name="pricelist_id" domain="[('is_special_td', '=', False), ('use_time_schedule', '=', False)]" options="{'no_create': True}"/>
+                            <field name="min_quantity" string="Cant. mín."/>
                             <field name="currency_id" column_invisible="True"/>
-                            <field name="cost_price" optional="show"/>
-                            <field name="current_price" widget="monetary"/>
+                            <field name="cost_price" string="Costo AVCO" widget="monetary" readonly="True"/>
+                            <field name="current_price" string="Precio Efectivo" widget="monetary"/>
                             <field name="margin" string="Margen (%)"/>
                         </list>
                     </field>
@@ -63,5 +64,4 @@
             </xpath>
         </field>
     </record>
-
 </odoo>

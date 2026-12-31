@@ -35,6 +35,38 @@ class RddPricelistAssignWizard(models.TransientModel):
         digits='Product Price',
         readonly=True,
     )
+    product_categ_id = fields.Many2one(
+        'product.category',
+        string='Categoría',
+        related='product_tmpl_id.categ_id',
+        readonly=True,
+    )
+    regular_card_price = fields.Float(
+        string='Tarjeta (+2%)',
+        compute='_compute_card_prices',
+        digits='Product Price',
+        readonly=True,
+    )
+    wholesale_card_price = fields.Float(
+        string='Tarjeta (+2%)',
+        compute='_compute_card_prices',
+        digits='Product Price',
+        readonly=True,
+    )
+    promo_card_price = fields.Float(
+        string='Tarjeta (+2%)',
+        compute='_compute_card_prices',
+        digits='Product Price',
+        readonly=True,
+    )
+
+    @api.depends('regular_price', 'wholesale_price', 'promo_price')
+    def _compute_card_prices(self):
+        for rec in self:
+            rec.regular_card_price = round((rec.regular_price or 0.0) * 1.02, 2)
+            rec.wholesale_card_price = round((rec.wholesale_price or 0.0) * 1.02, 2)
+            rec.promo_card_price = round((rec.promo_price or 0.0) * 1.02, 2)
+
     current_sale_price = fields.Float(
         string='Precio Venta Actual',
         compute='_compute_product_info',
@@ -44,7 +76,7 @@ class RddPricelistAssignWizard(models.TransientModel):
 
     pricing_mode = fields.Selection([
         ('price', 'Capturar precio'), ('margin', 'Capturar margen (%)'),
-    ], string='¿Cómo quieres calcular?', default='price', required=True,
+    ], string='¿Cómo quieres calcular?', default='margin', required=True,
        help='Margen sobre venta: precio = costo / (1 - margen / 100). Escribe 20 para 20%.')
 
     # Precios a configurar
