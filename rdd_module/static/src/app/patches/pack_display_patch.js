@@ -7,6 +7,7 @@ import { OrderSummary } from "@point_of_sale/app/screens/product_screen/order_su
 import { SelectionPopup } from "@point_of_sale/app/components/popups/selection_popup/selection_popup";
 import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { formatCurrency } from "@web/core/currency";
+import { GeneratePrinterData } from "@point_of_sale/app/utils/printer/generate_printer_data";
 
 function getProductPackCandidates(line) {
     try {
@@ -270,5 +271,51 @@ patch(ControlButtons.prototype, {
         if (chosenRatio !== undefined && chosenRatio !== null) {
             applyPresentationToLine(order, line, popupInfo.currentRatio, chosenRatio);
         }
+    },
+});
+
+
+patch(GeneratePrinterData.prototype, {
+    generateLineData() {
+        const rows = super.generateLineData();
+        const lines = this.order?.lines || [];
+        return rows.map((row, idx) => {
+            const line = lines[idx];
+            if (!line) {
+                return row;
+            }
+            const pack = getMatchedPack(line);
+            if (!pack) {
+                return row;
+            }
+            const packUnitPrice =
+                pack.packQty !== 0 ? Math.abs((line.displayPrice || 0) / pack.packQty) : 0;
+            const formattedPackPrice = line.currency
+                ? formatCurrency(packUnitPrice, line.currency.id)
+                : row.unit_price;
+            return {
+                ...row,
+                qty: pack.packQty,
+                product_data: {
+                    ...row.product_data,
+                    display_name: (row.product_data?.display_name || "") + " (" + pack.uomName + ")",
+                },
+                product_uom_name: pack.uomName,
+                unit_price: formattedPackPrice,
+            };
+        });
+    },
+    generateReceiptData() {
+        const data = super.generateReceiptData();
+        const lines = this.order?.lines || [];
+        if (data?.extra_data && lines.length) {
+            let totalCount = 0;
+            for (const line of lines) {
+                const pack = getMatchedPack(line);
+                totalCount += pack ? pack.packQty : (line.qty || 0);
+            }
+            data.extra_data.total_item_count = Math.round(totalCount * 1000) / 1000;
+        }
+        return data;
     },
 });
