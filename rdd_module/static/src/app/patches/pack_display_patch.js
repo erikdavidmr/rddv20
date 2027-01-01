@@ -100,7 +100,7 @@ function getMatchedPack(line) {
 
 function applyPresentationToLine(order, line, currentRatio, targetRatio) {
     const currentLogicalQty = Math.max(1, Math.round((line.qty || 1) / currentRatio));
-    const newQty = Math.round(currentLogicalQty * targetRatio);
+    const newQty = Math.round(currentLogicalQty * targetRatio * 1000) / 1000;
     line._rddPackRatio = targetRatio > 1.001 ? targetRatio : null;
     line.setQuantity(newQty);
     if (typeof order.recomputeOrderData === "function") {
