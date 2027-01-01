@@ -39,9 +39,23 @@ function getProductPackCandidates(line) {
                 }
             }
         }
-        const tmplUoms = tmpl?.uom_ids || [];
+        const tmplUoms = [
+            ...(tmpl?.uom_ids || []),
+            ...(tmpl?.raw?.uom_ids || []),
+            ...(product?.raw?.uom_ids || []),
+        ];
         for (const u of tmplUoms) {
             addUom(u);
+        }
+        if (line?._rddPackRatio > 1.001 && line?._rddPackName) {
+            const key = Math.round(line._rddPackRatio * 1000);
+            if (!byRatio.has(key)) {
+                byRatio.set(key, {
+                    ratio: line._rddPackRatio,
+                    uomName: line._rddPackName,
+                    uomId: line._rddPackUomId || key,
+                });
+            }
         }
 
         const out = Array.from(byRatio.values());

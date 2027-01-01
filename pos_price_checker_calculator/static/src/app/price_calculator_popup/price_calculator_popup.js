@@ -353,6 +353,11 @@ export class PriceCalculatorPopup extends Component {
                 {}, false
             );
             if (line) {
+                if (!prod.is_weight && this.state.selectedPack && this.state.selectedPack.qty > 1) {
+                    line._rddPackRatio = this.state.selectedPack.qty;
+                    line._rddPackName = this.state.selectedPack.name;
+                    line._rddPackUomId = this.state.selectedPack.id;
+                }
                 this.notification.add(_t("Producto agregado al ticket."), { type: "success" });
                 this.props.close();
             }
