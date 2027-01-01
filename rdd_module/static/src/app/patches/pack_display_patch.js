@@ -42,6 +42,7 @@ function getProductPackCandidates(line) {
         const tmplUoms = [
             ...(tmpl?.uom_ids || []),
             ...(tmpl?.raw?.uom_ids || []),
+            ...(tmpl?._rddCachedUomIds || []),
             ...(product?.raw?.uom_ids || []),
         ];
         for (const u of tmplUoms) {
@@ -229,22 +230,36 @@ patch(ControlButtons.prototype, {
         if (!line || !info) {
             return;
         }
-        if (!info.isMulti) {
-            applyPresentationToLine(order, line, info.currentRatio, info.nextRatio);
+        const tmpl = line.product_id?.product_tmpl_id;
+        if (tmpl && !tmpl._rddFetchedUoms && !(tmpl.uom_ids?.length > 1) && !(tmpl.raw?.uom_ids?.length > 1)) {
+            tmpl._rddFetchedUoms = true;
+            try {
+                const res = await this.pos.data.call("product.template", "read", [[tmpl.id], ["uom_ids"]]);
+                if (res && res[0]?.uom_ids?.length) {
+                    tmpl._rddCachedUomIds = res[0].uom_ids;
+                }
+            } catch {
+                // ignore offline
+            }
+        }
+        const refreshed = this.selectedLinePackToggle || info;
+        if (!refreshed.isMulti) {
+            applyPresentationToLine(order, line, refreshed.currentRatio, refreshed.nextRatio);
             return;
         }
+        const popupInfo = refreshed;
         const baseName = line.product_id?.uom_id?.name || "Unidades";
         const list = [
             {
                 id: "base",
                 label: "Pieza (" + baseName + ")",
-                isSelected: !info.isPack,
+                isSelected: !popupInfo.isPack,
                 item: 1,
             },
-            ...info.candidates.map((c) => ({
+            ...popupInfo.candidates.map((c) => ({
                 id: "uom_" + c.uomId,
                 label: c.uomName + " (" + Math.round(c.ratio) + " " + baseName + ")",
-                isSelected: info.isPack && Math.abs(info.currentRatio - c.ratio) < 1e-3,
+                isSelected: popupInfo.isPack && Math.abs(popupInfo.currentRatio - c.ratio) < 1e-3,
                 item: c.ratio,
             })),
         ];
@@ -253,7 +268,7 @@ patch(ControlButtons.prototype, {
             list,
         });
         if (chosenRatio !== undefined && chosenRatio !== null) {
-            applyPresentationToLine(order, line, info.currentRatio, chosenRatio);
+            applyPresentationToLine(order, line, popupInfo.currentRatio, chosenRatio);
         }
     },
 });
