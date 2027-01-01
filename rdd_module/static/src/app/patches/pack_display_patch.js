@@ -4,6 +4,8 @@ import { patch } from "@web/core/utils/patch";
 import { Orderline } from "@point_of_sale/app/components/orderline/orderline";
 import { ControlButtons } from "@point_of_sale/app/screens/product_screen/control_buttons/control_buttons";
 import { OrderSummary } from "@point_of_sale/app/screens/product_screen/order_summary/order_summary";
+import { SelectionPopup } from "@point_of_sale/app/components/popups/selection_popup/selection_popup";
+import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { formatCurrency } from "@web/core/currency";
 
 function getProductPackCandidates(line) {
@@ -26,7 +28,6 @@ function getProductPackCandidates(line) {
             }
         };
 
-        // 1) Barcoded packagings (product.uom)
         if (line?.models?.["product.uom"]) {
             for (const pu of line.models["product.uom"].getAll()) {
                 if (pu.product_id?.id === product.id && pu.uom_id) {
@@ -34,7 +35,6 @@ function getProductPackCandidates(line) {
                 }
             }
         }
-        // 2) All template packagings (product.template.uom_ids)
         const tmplUoms = tmpl?.uom_ids || [];
         for (const u of tmplUoms) {
             addUom(u);
@@ -58,7 +58,6 @@ function getMatchedPack(line) {
         if (!candidates.length) {
             return null;
         }
-        // If line explicitly chose a pack ratio, prefer it when qty is an exact multiple
         if (line._rddPackRatio && line._rddPackRatio > 1.001) {
             const preferred = candidates.find(
                 (c) => Math.abs(c.ratio - line._rddPackRatio) < 1e-3
@@ -75,7 +74,6 @@ function getMatchedPack(line) {
                 }
             }
         }
-        // Otherwise match largest exact multiple (descending)
         const desc = [...candidates].sort((a, b) => b.ratio - a.ratio);
         for (const c of desc) {
             if (Math.abs(qty) + 1e-6 >= c.ratio) {
@@ -94,6 +92,23 @@ function getMatchedPack(line) {
         return null;
     }
     return null;
+}
+
+function applyPresentationToLine(order, line, currentRatio, targetRatio) {
+    const currentLogicalQty = Math.max(1, Math.round((line.qty || 1) / currentRatio));
+    const newQty = Math.round(currentLogicalQty * targetRatio);
+    line._rddPackRatio = targetRatio > 1.001 ? targetRatio : null;
+    line.setQuantity(newQty);
+    if (typeof order.recomputeOrderData === "function") {
+        order.recomputeOrderData();
+    }
+    const product = line.product_id;
+    if (product && typeof product.getPrice === "function") {
+        const newPrice = product.getPrice(order.pricelist_id, newQty);
+        if (typeof newPrice === "number" && !isNaN(newPrice)) {
+            line.setUnitPrice(newPrice);
+        }
+    }
 }
 
 patch(Orderline.prototype, {
@@ -160,53 +175,67 @@ patch(ControlButtons.prototype, {
             return null;
         }
         const matched = getMatchedPack(line);
-        if (!matched) {
-            const next = candidates[0];
+        if (candidates.length >= 2) {
             return {
-                isPack: false,
-                label: "Cambiar a " + next.uomName,
-                currentRatio: 1,
-                nextRatio: next.ratio,
+                isPack: Boolean(matched),
+                isMulti: true,
+                label: matched ? "Presentación: " + matched.uomName : "Presentación (Pieza)",
+                currentRatio: matched ? matched.ratio : 1,
+                candidates,
             };
         }
-        // Find next packaging in cycle: Paquete -> Caja -> Piezas
-        const idx = candidates.findIndex((c) => Math.abs(c.ratio - matched.ratio) < 1e-3);
-        if (idx >= 0 && idx + 1 < candidates.length) {
-            const next = candidates[idx + 1];
+        const only = candidates[0];
+        if (!matched) {
             return {
-                isPack: true,
-                label: "Cambiar a " + next.uomName,
-                currentRatio: matched.ratio,
-                nextRatio: next.ratio,
+                isPack: false,
+                isMulti: false,
+                label: "Cambiar a " + only.uomName,
+                currentRatio: 1,
+                nextRatio: only.ratio,
+                candidates,
             };
         }
         return {
             isPack: true,
+            isMulti: false,
             label: "Cambiar a Piezas",
             currentRatio: matched.ratio,
             nextRatio: 1,
+            candidates,
         };
     },
-    onToggleSelectedLinePack() {
+    async onToggleSelectedLinePack() {
         const order = this.pos?.getOrder?.();
         const line = order?.getSelectedOrderline?.();
         const info = this.selectedLinePackToggle;
         if (!line || !info) {
             return;
         }
-        const currentLogicalQty = Math.max(1, Math.round((line.qty || 1) / info.currentRatio));
-        const newQty = Math.round(currentLogicalQty * info.nextRatio);
-        line._rddPackRatio = info.nextRatio > 1.001 ? info.nextRatio : null;
-        line.setQuantity(newQty);
-        if (typeof order.recomputeOrderData === "function") {
-            order.recomputeOrderData();
+        if (!info.isMulti) {
+            applyPresentationToLine(order, line, info.currentRatio, info.nextRatio);
+            return;
         }
-        const product = line.product_id;
-        if (product && typeof product.getPrice === "function") {
-            const newPrice = product.getPrice(order.pricelist_id, newQty);
-            if (typeof newPrice === "number" && !isNaN(newPrice)) {
-                line.setUnitPrice(newPrice);
-            }
+        const baseName = line.product_id?.uom_id?.name || "Unidades";
+        const list = [
+            {
+                id: "base",
+                label: "Pieza (" + baseName + ")",
+                isSelected: !info.isPack,
+                item: 1,
+            },
+            ...info.candidates.map((c) => ({
+                id: "uom_" + c.uomId,
+                label: c.uomName + " (" + Math.round(c.ratio) + " " + baseName + ")",
+                isSelected: info.isPack && Math.abs(info.currentRatio - c.ratio) < 1e-3,
+                item: c.ratio,
+            })),
+        ];
+        const chosenRatio = await makeAwaitable(this.dialog, SelectionPopup, {
+            title: "Selecciona presentación",
+            list,
+        });
+        if (chosenRatio !== undefined && chosenRatio !== null) {
+            applyPresentationToLine(order, line, info.currentRatio, chosenRatio);
         }
     },
 });
