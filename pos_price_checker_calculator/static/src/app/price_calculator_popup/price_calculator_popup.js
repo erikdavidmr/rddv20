@@ -28,6 +28,7 @@ export class PriceCalculatorPopup extends Component {
             inputMoney: "",
             inputQty: "",
             weightUnit: "kg",
+            selectedPack: null,
             calculatedMoney: 0,
             calculatedQty: 0,
             piecesFit: 0,
@@ -222,11 +223,18 @@ export class PriceCalculatorPopup extends Component {
             this.state.calculatedQty = result.quantity;
             this.state.calculatedMoney = result.total_included;
             if (mode !== "quantity") {
-                this.state.inputQty = product.is_weight
-                    ? (this.state.weightUnit === "g"
-                        ? String(Math.round(result.quantity * 1000))
-                        : result.quantity.toFixed(3))
-                    : String(result.quantity);
+                if (product.is_weight) {
+                    this.state.inputQty =
+                        this.state.weightUnit === "g"
+                            ? String(Math.round(result.quantity * 1000))
+                            : result.quantity.toFixed(3);
+                } else if (this.state.selectedPack && this.state.selectedPack.qty > 1) {
+                    this.state.inputQty = String(
+                        Math.max(1, Math.floor(result.quantity / this.state.selectedPack.qty))
+                    );
+                } else {
+                    this.state.inputQty = String(result.quantity);
+                }
             }
             if (mode === "quantity") {
                 this.state.inputMoney = result.total_included.toFixed(2);
@@ -266,11 +274,21 @@ export class PriceCalculatorPopup extends Component {
             this.state.calculationError = "";
             return;
         }
-        const qtyKg =
-            this.state.selectedProduct?.is_weight && this.state.weightUnit === "g"
-                ? num / 1000
-                : num;
-        return this._calculate("quantity", qtyKg);
+        let effectiveQty = num;
+        if (this.state.selectedProduct?.is_weight && this.state.weightUnit === "g") {
+            effectiveQty = num / 1000;
+        } else if (!this.state.selectedProduct?.is_weight && this.state.selectedPack?.qty > 1) {
+            effectiveQty = num * this.state.selectedPack.qty;
+        }
+        return this._calculate("quantity", effectiveQty);
+    }
+
+    selectPack(pack) {
+        this.state.selectedPack = pack || null;
+        const currentPacks = Math.max(1, Math.round(Number(this.state.inputQty) || 1));
+        this.state.inputQty = String(currentPacks);
+        const effectiveQty = pack && pack.qty > 1 ? currentPacks * pack.qty : currentPacks;
+        return this._calculate("quantity", effectiveQty);
     }
 
     setWeightUnit(unit) {

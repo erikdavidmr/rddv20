@@ -78,17 +78,24 @@
                             </div>
                         </div>
 
-                        <!-- Presentaciones por Unidad de Medida (Paquete / Caja) -->
+                        <!-- Presentaciones por Unidad de Medida (Pieza vs Paquete / Caja) -->
                         <div t-if="this.state.selectedProduct.pack_uoms and this.state.selectedProduct.pack_uoms.length > 0" class="presentation-pills mt-2 pt-2 border-top">
                             <div class="small fw-bold text-muted mb-1">
-                                📦 Precios por paquete / caja (Impuestos Incl.):
+                                📦 Selecciona presentación (Impuestos Incl.):
                             </div>
                             <div class="d-flex flex-wrap gap-2">
+                                <button type="button" t-att-disabled="this.state.isAdding"
+                                        t-att-class="'btn btn-sm d-flex align-items-center gap-1 fs-6 ' + (!this.state.selectedPack ? 'btn-primary fw-bold' : 'btn-outline-secondary')"
+                                        t-on-click="() => this.selectPack(null)">
+                                    <span>🔹 Pieza (<t t-out="this.state.selectedProduct.uom_name"/>)</span>
+                                </button>
                                 <t t-foreach="this.state.selectedProduct.pack_uoms" t-as="pu" t-key="pu.id">
-                                    <span class="badge bg-light text-dark border p-2 d-flex align-items-center gap-1 fs-6">
+                                    <button type="button" t-att-disabled="this.state.isAdding"
+                                            t-att-class="'btn btn-sm d-flex align-items-center gap-1 fs-6 ' + (this.state.selectedPack and this.state.selectedPack.id === pu.id ? 'btn-primary fw-bold' : 'btn-outline-secondary')"
+                                            t-on-click="() => this.selectPack(pu)">
                                         <span t-out="pu.name"/>
-                                        <strong class="text-success ms-1" t-out="this.formatCurrency(pu.price_incl)"/>
-                                    </span>
+                                        <strong class="ms-1" t-out="this.formatCurrency(pu.price_incl)"/>
+                                    </button>
                                 </t>
                             </div>
                         </div>
@@ -155,6 +162,7 @@
                             <div class="calc-box d-flex flex-column h-100">
                                 <label class="calc-label d-flex align-items-center justify-content-between">
                                     <span t-if="this.state.selectedProduct.is_weight">⚖️ Cantidad de Peso (<t t-out="this.state.weightUnit === 'g' ? 'Gramos' : 'Kg'"/>):</span>
+                                    <span t-elif="this.state.selectedPack">📦 Cantidad de Paquetes (<t t-out="this.state.selectedPack.name"/>):</span>
                                     <span t-else="">📦 Cantidad de Piezas:</span>
                                     <div t-if="this.state.selectedProduct.is_weight" class="btn-group btn-group-sm" role="group">
                                         <button type="button" t-att-class="'btn ' + (this.state.weightUnit === 'kg' ? 'btn-primary' : 'btn-outline-secondary')" t-on-click="() => this.setWeightUnit('kg')">Kg</button>
@@ -171,7 +179,7 @@
                                            t-att-placeholder="this.state.selectedProduct.is_weight ? (this.state.weightUnit === 'g' ? 'Ej. 120' : '0.120') : '1'"
                                            t-att-value="this.state.inputQty"
                                            t-on-input="(ev) => this.onQtyInput(ev)"/>
-                                    <span class="input-group-text fw-bold bg-light" t-out="this.state.selectedProduct.is_weight ? (this.state.weightUnit === 'g' ? 'g' : 'Kg') : 'Pzs'"/>
+                                    <span class="input-group-text fw-bold bg-light" t-out="this.state.selectedProduct.is_weight ? (this.state.weightUnit === 'g' ? 'g' : 'Kg') : (this.state.selectedPack ? 'Paq' : 'Pzs')"/>
                                 </div>
 
                                 <!-- Botones Rápidos de Gramos para Granel -->

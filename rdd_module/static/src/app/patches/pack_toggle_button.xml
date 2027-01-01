@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="rdd_module.ControlButtonsPackToggle" t-inherit="point_of_sale.ControlButtons" t-inherit-mode="extension">
+        <xpath expr="//InternalNoteButton" position="after">
+            <button t-if="this.selectedLinePackToggle"
+                    type="button"
+                    t-att-class="'btn btn-lg lh-lg text-truncate ' + (this.selectedLinePackToggle.isPack ? 'btn-warning text-dark fw-bold' : 'btn-primary fw-bold')"
+                    t-on-click="() => this.onToggleSelectedLinePack()">
+                <i class="fa fa-cubes me-1" aria-hidden="true"/>
+                <span t-out="this.selectedLinePackToggle.label"/>
+            </button>
+        </xpath>
+    </t>
+</templates>
