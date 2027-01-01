@@ -17,7 +17,11 @@ function getProductPackCandidates(line) {
             return [];
         }
         const byRatio = new Map();
-        const addUom = (uom) => {
+        const addUom = (uomOrId) => {
+            const uom =
+                typeof uomOrId === "number"
+                    ? line?.models?.["uom.uom"]?.get(uomOrId)
+                    : uomOrId;
             if (!uom) return;
             const ratio = (uom.factor || 1) / baseFactor;
             if (ratio > 1.001) {
