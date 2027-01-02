@@ -8,6 +8,7 @@ import { SelectionPopup } from "@point_of_sale/app/components/popups/selection_p
 import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { formatCurrency } from "@web/core/currency";
 import { GeneratePrinterData } from "@point_of_sale/app/utils/printer/generate_printer_data";
+import { PosOrderline } from "@point_of_sale/app/models/pos_order_line";
 
 function getProductPackCandidates(line) {
     try {
@@ -317,5 +318,34 @@ patch(GeneratePrinterData.prototype, {
             data.extra_data.total_item_count = Math.round(totalCount * 1000) / 1000;
         }
         return data;
+    },
+});
+
+
+patch(PosOrderline.prototype, {
+    setOptions(options) {
+        const res = super.setOptions(options);
+        try {
+            const code = options?.code;
+            if (code && this.models?.["product.uom"]) {
+                const byBarcode = this.models["product.uom"].getAllBy("barcode");
+                const pu = byBarcode?.[code.code] || byBarcode?.[code.base_code];
+                if (pu && pu.uom_id) {
+                    const baseFactor =
+                        this.product_id?.product_tmpl_id?.uom_id?.factor ||
+                        this.product_id?.uom_id?.factor ||
+                        1;
+                    const ratio = (pu.uom_id.factor || 1) / baseFactor;
+                    if (ratio > 1.001) {
+                        this._rddPackRatio = ratio;
+                        this._rddPackName = pu.uom_id.name;
+                        this._rddPackUomId = pu.uom_id.id;
+                    }
+                }
+            }
+        } catch {
+            // ignore
+        }
+        return res;
     },
 });
